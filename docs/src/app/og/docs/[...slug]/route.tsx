@@ -1,8 +1,7 @@
-import { source } from '@/lib/source';
 import { notFound } from 'next/navigation';
-import { generateOGImage } from 'fumadocs-ui/og';
-import { SpoutLogo } from '@/lib/layout.shared';
-import { appName, getPageImageUrl } from '@/lib/shared';
+import { generateSpoutOGImage } from '@/lib/og';
+import { getPageImageUrl } from '@/lib/shared';
+import { source } from '@/lib/source';
 
 export const revalidate = false;
 
@@ -11,18 +10,15 @@ export async function GET(_req: Request, { params }: RouteContext<'/og/docs/[...
   const page = source.getPage(slug.slice(0, -1));
   if (!page) notFound();
 
-  return generateOGImage({
+  return generateSpoutOGImage({
     title: page.data.title,
     description: page.data.description,
-    site: appName,
-    primaryColor: 'rgba(3, 131, 135, 0.28)',
-    icon: <SpoutLogo size={32} />,
+    path: page.url,
   });
 }
 
 export function generateStaticParams() {
   return source.getPages().map((page) => ({
-    lang: page.locale,
     slug: getPageImageUrl(page).segments,
   }));
 }

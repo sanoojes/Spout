@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Script from 'next/script';
 import { Provider } from '@/components/provider';
-import { appDescription, appName, siteUrl } from '@/lib/shared';
+import { appDescription, appName, defaultOgImage, siteUrl } from '@/lib/shared';
 import './global.css';
 
 const cfBeacon = JSON.stringify({ token: '0019c35a411d42949a68e261a2b138cc' });
@@ -26,11 +26,15 @@ export const metadata: Metadata = {
     type: 'website',
     siteName: appName,
     locale: 'en_US',
-    images: [{ url: '/og/image.png', width: 1200, height: 630, alt: appName }],
+    title: appName,
+    description: appDescription,
+    images: [defaultOgImage],
   },
   twitter: {
     card: 'summary_large_image',
-    images: ['/og/image.png'],
+    title: appName,
+    description: appDescription,
+    images: [defaultOgImage],
   },
 };
 
