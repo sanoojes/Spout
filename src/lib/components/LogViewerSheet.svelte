@@ -21,7 +21,7 @@
 	import * as Sheet from "$lib/components/ui/sheet";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 	import type { LogLevelKey, LogsState } from "$lib/state/logs.svelte";
-	import { formatError } from "$lib/utils";
+	import { cn, formatError } from "$lib/utils";
 
 	interface Props {
 		open: boolean;
@@ -257,7 +257,7 @@
 								>
 									<span class="flex flex-1 items-center justify-between gap-2">
 										<span class="flex items-center gap-2">
-											<span class={`size-2 rounded-full ${meta.dotClass}`}></span>
+											<span class={cn("size-2 rounded-full", meta.dotClass)}></span>
 											<span>{meta.label}</span>
 										</span>
 										<span class="text-muted-foreground text-xs tabular-nums">

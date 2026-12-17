@@ -49,15 +49,20 @@ export function getPageImageUrl(page: { slugs: string[]; locale?: string }) {
   return { segments, url: getImageUrl(segments, page.locale) };
 }
 
-export function createOgImage(path: string, alt: string) {
+export function createOgImage(path: string, alt: string, width = 1200, height = 630) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
 
   return {
     url: `${siteUrl}${normalizedPath}`,
-    width: 1200,
-    height: 630,
+    width,
+    height,
     alt,
   };
 }
 
-export const defaultOgImage = createOgImage("/og/image.png", `${appName} — ${appDescription}`);
+export const defaultOgImage = createOgImage(
+  "/og/image.png",
+  `${appName} — ${appDescription}`,
+  1600,
+  840,
+);

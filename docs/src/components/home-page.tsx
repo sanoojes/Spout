@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import Link from "fumadocs-core/link";
 import { docLinks, releasesUrl } from "@/lib/shared";
 
@@ -146,7 +147,7 @@ export function HomePage() {
                   </div>
 
                   <div className="text-fd-foreground hidden items-center gap-1.5 text-xs font-medium sm:col-span-2 sm:flex">
-                    <span className={`size-1.5 shrink-0 rounded-full ${row.dotClass}`} />
+                    <span className={cn("size-1.5 shrink-0 rounded-full", row.dotClass)} />
                     <span className="truncate">{row.status}</span>
                   </div>
 

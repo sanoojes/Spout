@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cn } from "cn";
 import { ImageResponse } from "next/og";
 import { SpoutLogo } from "@/lib/layout.shared";
 import { appName, siteUrl } from "@/lib/shared";
@@ -17,14 +18,6 @@ const [sansRegular, sansMedium, sansBold, monoRegular] = await Promise.all([
 ]);
 
 const siteHost = new URL(siteUrl).host;
-
-export const ogImageStyle = {
-  backgroundColor: "#090b0b",
-  backgroundImage:
-    "radial-gradient(circle at 92% 8%, rgba(43, 182, 188, 0.16) 0%, rgba(3, 131, 135, 0.05) 38%, rgba(9, 11, 11, 0) 68%)",
-  color: "#ededed",
-  fontFamily: "Geist",
-} as const;
 
 export const ogImageOptions = {
   width: 1200,
@@ -69,10 +62,10 @@ function clampText(text: string, maxLength: number): string {
   return `${normalized.slice(0, maxLength - 1).trimEnd()}…`;
 }
 
-function getTitleFontSize(length: number): number {
-  if (length <= 24) return 52;
-  if (length <= 44) return 44;
-  return 40;
+function getTitleSizeClass(length: number): string {
+  if (length <= 24) return "text-5xl";
+  if (length <= 44) return "text-4xl";
+  return "text-3xl";
 }
 
 export function generateSpoutOGImage({
@@ -82,90 +75,42 @@ export function generateSpoutOGImage({
 }: SpoutOGOptions): ImageResponse {
   const safeTitle = clampText(title, 96);
   const safeDescription = description ? clampText(description, 150) : undefined;
-  const titleFontSize = getTitleFontSize(safeTitle.length);
+  const titleSizeClass = getTitleSizeClass(safeTitle.length);
   const displayUrl = `${siteHost}${path === "/" ? "" : path}`;
 
   return new ImageResponse(
     <div
+      tw="flex flex-col justify-between w-full h-full bg-[#090b0b] text-[#ededed] px-16 py-14"
       style={{
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        width: "100%",
-        height: "100%",
-        ...ogImageStyle,
-        padding: "56px 64px",
+        fontFamily: "Geist",
+        backgroundImage:
+          "radial-gradient(circle at 92% 8%, rgba(43, 182, 188, 0.16) 0%, rgba(3, 131, 135, 0.05) 38%, rgba(9, 11, 11, 0) 68%)",
       }}
     >
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          gap: "16px",
-        }}
-      >
-        <SpoutLogo size={52} />
-        <span
-          style={{
-            fontSize: "32px",
-            fontWeight: 550,
-            color: "#ededed",
-          }}
-        >
-          {appName}
-        </span>
+      <div tw="flex flex-row items-center">
+        <div tw="flex mr-4">
+          <SpoutLogo size={52} />
+        </div>
+        <span tw="text-3xl font-medium text-[#ededed]">{appName}</span>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          maxWidth: "960px",
-        }}
-      >
+      <div tw="flex flex-col justify-center max-w-5xl">
         <div
-          style={{
-            display: "flex",
-            fontSize: `${titleFontSize}px`,
-            fontWeight: 500,
-            lineHeight: 1.15,
-            letterSpacing: "-0.02em",
-            color: "#ededed",
-          }}
+          tw={cn("flex font-medium leading-tight tracking-tight text-[#ededed]", titleSizeClass)}
         >
           {safeTitle}
         </div>
 
         {safeDescription ? (
-          <div
-            style={{
-              display: "flex",
-              marginTop: "20px",
-              fontSize: "24px",
-              lineHeight: 1.45,
-              color: "#a1a1a6",
-              maxWidth: "880px",
-            }}
-          >
+          <div tw="flex mt-5 text-2xl leading-relaxed text-[#a1a1a6] max-w-4xl">
             {safeDescription}
           </div>
         ) : null}
       </div>
 
       <div
-        style={{
-          display: "flex",
-          flexDirection: "row",
-          alignItems: "center",
-          width: "100%",
-          paddingTop: "20px",
-          borderTop: "1px solid rgba(237, 237, 237, 0.08)",
-          fontFamily: "Geist Mono",
-          fontSize: "16px",
-          color: "#85858b",
-        }}
+        tw="flex flex-row items-center w-full pt-5 border-t border-[#1b1d1d] text-base text-[#85858b]"
+        style={{ fontFamily: "Geist Mono" }}
       >
         <span>{displayUrl}</span>
       </div>
