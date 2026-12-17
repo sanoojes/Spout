@@ -1,0 +1,56 @@
+---
+title: Settings Reference
+description: Every option in Downloads, SharePoint, Engine, and App settings.
+---
+
+## Downloads
+
+| Option                    | Default                              | Values / Description                                                                  |
+| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| Output folder             | System Downloads / `Spout Downloads` | Destination folder for completed files                                                |
+| Default media format      | `mp4`                                | `mp4`, `mkv`, `mov`, `webm`, `avi`, `flv`, `m4a`, `mp3`, `vtt`, `srt`, `txt`, `json`  |
+| Max quality               | `Best`                               | `Best`, `1080p`, `720p`, `480p`                                                       |
+| Subtitles & transcripts   | `Embed`                              | `Embed`, `Save sidecar`, `Off`                                                        |
+| Transcript file format    | `VTT (.vtt)`                         | Shown when sidecar is selected: `vtt`, `srt`, `txt`, `json`                           |
+| Speaker names in captions | `false`                              | Prefix VTT/SRT cues with speaker names when present (embedded or standalone)          |
+| Grouped timestamps        | `false`                              | Prefix speaker blocks with `[hh:mm:ss]` in `.txt` transcripts (sidecar or standalone) |
+| Parallel downloads        | `2`                                  | Concurrent active jobs (`1`–`3`)                                                      |
+| File conflict             | `Ask`                                | `Ask`, `Rename`, `Overwrite`                                                          |
+| Retry failed              | `true`                               | Automatically retry transient network failures                                        |
+| Max retries               | `3`                                  | Retry attempts per failed item (`1`–`4`)                                              |
+
+## SharePoint
+
+| Option            | Default        | Values / Description                                |
+| ----------------- | -------------- | --------------------------------------------------- |
+| Access denied     | `Ask on retry` | `Ask on retry`, `Always retry`, `Always skip`       |
+| Denied link cache | —              | Shows cached denied link count and **Clear** button |
+| Keep browser open | `true`         | Keep Chromium minimized between downloads           |
+
+## Engine
+
+| Option                  | Default                         | Values / Description                                                          |
+| ----------------------- | ------------------------------- | ----------------------------------------------------------------------------- |
+| Downloader              | `Auto`                          | `Auto`, `Native`, `yt-dlp`, `FFmpeg`, `Direct`                                |
+| Temp folder             | `spoutTmp` inside output folder | Single staging folder for active downloads                                    |
+| Keep temp on error      | `true`                          | Preserve partial temp files after failure                                     |
+| Clean DASH manifest URL | `false`                         | Strip SharePoint player flags from the manifest URL                           |
+| Fragment connections    | `Auto` (`0`)                    | `Auto` (starts at `16`, adapts on `429`/timeouts) or `1`, `2`, `4`, `8`, `16` |
+| Force IPv4              | `true`                          | Prefer IPv4 in Native and `yt-dlp` downloaders                                |
+| HTTP chunk size         | `Off` (`0`)                     | Range request chunk size in `Auto`/`Direct`: `Off`, `5M`, `10M`, `20M`        |
+| FFmpeg                  | System `PATH`                   | Custom path to `ffmpeg` executable                                            |
+| yt-dlp                  | System `PATH`                   | Custom path to `yt-dlp` executable                                            |
+| Browser                 | Auto-detect                     | Custom path to Chrome, Chromium, Edge, or Brave                               |
+
+## App
+
+| Option                  | Default          | Values / Description                                                          |
+| ----------------------- | ---------------- | ----------------------------------------------------------------------------- |
+| Theme                   | `System`         | `Dark`, `Light`, `System`                                                     |
+| Queue links             | `Show`           | `Show`, `Redact`, `Hide`                                                      |
+| Close to tray           | `false`          | Hide to system tray when closed with no active downloads                      |
+| Close while downloading | `Ask every time` | `Ask every time`, `Move to tray`, `Stop all & quit`                           |
+| Notifications           | `true`           | OS notifications on completion or failure (sign-in always notifies)           |
+| Save logs to disk       | `false`          | Write token-redacted logs to `spout.log`                                      |
+| Clear session           | —                | Delete saved Microsoft cookies and sign-in state                              |
+| Reset app               | —                | Restore default settings, clear queue and denied cache, sign out, delete logs |

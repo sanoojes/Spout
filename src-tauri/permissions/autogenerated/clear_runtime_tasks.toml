@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-clear-runtime-tasks"
+description = "Enables the clear_runtime_tasks command without any pre-configured scope."
+commands.allow = ["clear_runtime_tasks"]
+
+[[permission]]
+identifier = "deny-clear-runtime-tasks"
+description = "Denies the clear_runtime_tasks command without any pre-configured scope."
+commands.deny = ["clear_runtime_tasks"]

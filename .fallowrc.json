@@ -1,0 +1,35 @@
+{
+	// This file is JSONC: fallow reads these comments; generic JSON tools may not.
+	"$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
+	"entry": ["src/index.{ts,tsx,js,jsx}", "src/main.{ts,tsx,js,jsx}"],
+	"dynamicallyLoaded": ["docs/content/docs/**/*.mdx", "src-tauri/src/sharepoint/init_script.js"],
+	"ignoreExports": [
+		{
+			"file": "src/lib/components/ui/*/index.ts",
+			"exports": ["*"]
+		}
+	],
+	"overrides": [
+		{
+			"files": ["src/lib/components/ui/**"],
+			"rules": {
+				"unused-files": "off"
+			}
+		}
+	],
+	"ignoreExportsUsedInFile": true,
+	"ignoreDependencies": [
+		"@fontsource-variable/inter",
+		"@lucide/svelte",
+		"bits-ui",
+		"cn",
+		"shadcn-svelte",
+		"svelte-sonner"
+	],
+	"duplicates": {
+		// Hide pair-only clones; focus on widespread copy-paste
+		// worth refactoring. Lower to 2 to report every duplicate pair.
+		"minOccurrences": 3
+	},
+	"rules": {}
+}

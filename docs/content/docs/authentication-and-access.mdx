@@ -1,0 +1,33 @@
+---
+title: Authentication & Access
+description: How Spout handles Microsoft 365 sign-in, MFA, browser sessions, and Access Denied links.
+---
+
+SharePoint and Stream extraction runs through a real Chromium-based browser managed via DevTools.
+
+## Sign-in and MFA
+
+When a session needs Microsoft login or multi-factor verification, Spout brings the browser window into view or sends an OS notification and shows an **Open browser** prompt in the UI. Complete sign-in there and Spout continues automatically.
+
+<Callout type="warn" title="Closing the browser during a run">
+  Closing the sign-in browser window while downloads are active pauses the remaining queue instead
+  of reopening Chromium immediately.
+</Callout>
+
+## Persistent session
+
+**Keep browser open** (enabled by default in **Settings → SharePoint**) keeps Chromium minimized in the background between downloads so your Microsoft session stays active. While open, Chromium shows Spout's local status page (`127.0.0.1`) with live queue progress and sign-in prompts.
+
+To sign out completely, open **Settings → App → Danger zone** and click **Clear session** to delete saved Microsoft cookies and browser session state.
+
+## Access Denied handling
+
+When SharePoint returns an access-denied page for a link, Spout records that URL in the **Denied link cache** and skips it during active runs.
+
+Configure **Access denied** in **Settings → SharePoint** to control what happens when you manually start or retry a flagged link:
+
+- **Ask on retry** (default): prompts whether to retry or keep skipping.
+- **Always retry**: attempts flagged items without prompting.
+- **Always skip**: skips flagged items automatically.
+
+Click **Clear** next to **Denied link cache** to reset remembered URLs.

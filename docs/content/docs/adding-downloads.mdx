@@ -1,0 +1,65 @@
+---
+title: Adding Downloads
+description: Queue SharePoint links, JSON batches, text files, and folders.
+---
+
+Click **Add URLs** to open the queue input dialog, or **Import folder** from the main window to scan a SharePoint folder.
+
+## Plain URLs
+
+Paste one `https://` SharePoint link per line, or load a `.txt` file with **Load file**. Press `Cmd+Enter` or `Ctrl+Enter` to submit.
+
+```text
+https://contoso.sharepoint.com/:v:/s/team/EXampleVideoLink
+https://contoso.sharepoint.com/:b:/s/team/EXamplePdfDocument
+```
+
+URLs ending in `.pdf` automatically default to PDF output.
+
+## JSON batches
+
+Paste a JSON object or array to set custom filenames and per-item output formats alongside each link.
+
+```json
+[
+  {
+    "filename": "Lecture 01.mp4",
+    "link": "https://contoso.sharepoint.com/:v:/s/team/EXampleVideo1"
+  },
+  {
+    "title": "Lecture 02.m4a",
+    "url": "https://contoso.sharepoint.com/:v:/s/team/EXampleVideo2"
+  }
+]
+```
+
+| Field      | Fallback | Notes                                                                |
+| ---------- | -------- | -------------------------------------------------------------------- |
+| `link`     | `url`    | Required `https://` SharePoint URL                                   |
+| `filename` | `title`  | Optional output name; a recognized extension sets that item's format |
+
+Click **Format** inside the dialog to pretty-print valid JSON before adding.
+
+## Importing folders
+
+Open **Import folder** and paste one or more SharePoint folder URLs, one per line.
+
+- **Include subfolders**: recursively scan nested folders.
+- Sort order: **Default order**, **Date created**, **Last modified**, or **Name (A-Z)**.
+
+## Managing the queue
+
+- **Pending vs. Queued**: newly added links start as **Pending** until you click **Start** on a row, **Start** on selected rows, or **Start queue**. Waiting items show **Queued** (`Up next (#N)`) with an **Unqueue** action to cancel before download starts.
+- **Start queue / Queue remaining / Stop**: start all pending items, add remaining items to an active run, or stop all active jobs (unstarted queued items return to **Pending**).
+- **Progress pill**: during an active batch, a collapsed pill in the bottom-right corner tracks overall completion and expands to show active tasks and upcoming queued items.
+- **Filter and search**: filter rows by status (`Active`, `Queued`, `Pending`, `Done`, `Failed`) or search by title and URL.
+- **Link visibility**: cycle between `Show`, `Redact` (masks tenant and path), and `Hide` from the toolbar or **Settings → App**.
+- **Row actions**: right-click any row to rename, override its format, start, unqueue, stop, redownload, toggle **Skip on Start All**, **Reset to pending** on denied items, or copy link, error, and warning details.
+- **Non-fatal warnings**: if post-processing (such as embedding subtitles) fails while the media file succeeds, the completed row displays an amber warning indicator with a tooltip and **Copy warning** action.
+- **File conflicts**: choose **Ask**, **Rename**, or **Overwrite** in **Settings → Downloads** for when an output file already exists.
+
+## System tray & closing
+
+- **Tray controls**: Spout's system tray menu shows live status and contextual quick actions—**Show Spout / Hide to tray**, **Start queue**, **Stop all downloads**, **Open browser** (when Chromium is open or sign-in is needed), **Add URLs**, **Import SharePoint folder**, **Open downloads folder**, **View logs** (when failures occur), **Settings**, and **Quit Spout**. Left-clicking the tray icon toggles the main window.
+- **Closing while idle**: closes the app normally by default (enable **Close to tray** in **Settings → App** to hide instead).
+- **Closing while downloads are active**: prompts you to **Move to tray** or **Stop all & quit**, with a **Remember my choice** option configurable anytime under **Settings → App → Close while downloading**.

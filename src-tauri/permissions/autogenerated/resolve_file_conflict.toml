@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-resolve-file-conflict"
+description = "Enables the resolve_file_conflict command without any pre-configured scope."
+commands.allow = ["resolve_file_conflict"]
+
+[[permission]]
+identifier = "deny-resolve-file-conflict"
+description = "Denies the resolve_file_conflict command without any pre-configured scope."
+commands.deny = ["resolve_file_conflict"]

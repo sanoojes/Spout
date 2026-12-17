@@ -1,0 +1,30 @@
+---
+title: Troubleshooting
+description: Common fixes for missing binaries, stalled DASH streams, and log inspection.
+---
+
+## Missing FFmpeg, yt-dlp, or browser
+
+Check the status badges under **Settings → Engine → Binaries**. If a required tool shows **Missing**, install it on `PATH` or browse to its executable directly.
+
+## Subtitle embedding warnings
+
+If a video completes with an amber subtitle warning:
+
+- Ensure **FFmpeg** is installed and detected under **Settings → Engine → Binaries**.
+- Use `mp4`, `mov`, `mkv`, or `webm` for embedded captions (`avi` and `flv` do not support embedded subtitle tracks), or switch **Subtitles & transcripts** to **Save sidecar**.
+- Hover the warning on the queue row or click **Logs** for the full FFmpeg or SharePoint transcript message.
+
+## Switching downloader engine
+
+**Auto** tries **Native** (HTTP/2 DASH), **yt-dlp**, **FFmpeg**, and **Direct** in order. If a video fails on one backend, switch **Downloader** in **Settings → Engine** to test a specific backend directly.
+
+## Throttled or stalled DASH downloads
+
+- Lower **Fragment connections** from `Auto` to `4` or `2` if the server returns repeated HTTP `429` responses.
+- Keep **Force IPv4** enabled if downloads hang on dual-stack networks.
+- Toggle **Clean DASH manifest URL** only if a cached CDN manifest fails; leaving it off keeps faster cached segments.
+
+## Viewing and saving logs
+
+Click **Logs** in the header to inspect live events, filter errors, or export logs. Enable **Save logs to disk** in **Settings → App** to persist entries to `spout.log`. Tokens, cookies, emails, and tenant names are redacted before writing.

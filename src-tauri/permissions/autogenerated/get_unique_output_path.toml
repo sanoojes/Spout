@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-get-unique-output-path"
+description = "Enables the get_unique_output_path command without any pre-configured scope."
+commands.allow = ["get_unique_output_path"]
+
+[[permission]]
+identifier = "deny-get-unique-output-path"
+description = "Denies the get_unique_output_path command without any pre-configured scope."
+commands.deny = ["get_unique_output_path"]

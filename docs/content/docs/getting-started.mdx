@@ -1,0 +1,144 @@
+---
+title: Getting Started
+description: Download Spout from GitHub Releases, install runtime tools, or build from source.
+---
+
+## Download Spout
+
+Download the latest installer or package for your platform from **[GitHub Releases](https://github.com/sanoojes/Spout/releases/latest)** (`sanoojes/Spout`).
+
+<Tabs groupId="os" items={['Linux', 'Windows', 'macOS']} persist>
+<Tab value="Linux">
+
+Prebuilt packages are published for `x64` and `arm64` on [GitHub Releases](https://github.com/sanoojes/Spout/releases/latest). Download the asset matching your distribution and architecture, then install or run it (replace the placeholder with the downloaded filename):
+
+- **Debian / Ubuntu (`.deb`)**:
+  ```bash
+  sudo apt install ./<downloaded-package>.deb
+  ```
+- **Fedora / RHEL (`.rpm`)**:
+  ```bash
+  sudo dnf install ./<downloaded-package>.rpm
+  ```
+- **AppImage (`.AppImage`)**:
+  ```bash
+  chmod +x ./<downloaded-package>.AppImage
+  ./<downloaded-package>.AppImage
+  ```
+
+</Tab>
+<Tab value="Windows">
+
+Download the Windows `x64` installer from [GitHub Releases](https://github.com/sanoojes/Spout/releases/latest):
+
+- **`.exe` (NSIS)** installer (recommended)
+- **`.msi`** installer
+
+Run the installer and launch **Spout** from the Start menu.
+
+</Tab>
+<Tab value="macOS">
+
+Prebuilt GitHub Releases currently target Linux and Windows. On macOS, build and run from source using the steps below.
+
+</Tab>
+</Tabs>
+
+## Install runtime tools
+
+After installing Spout, make sure the required external tools are available on `PATH` (or select their executables under **Settings → Engine → Binaries**):
+
+- **[Chromium-based browser](https://www.chromium.org/getting-involved/download-chromium/)** (`chromium`, `google-chrome`, `microsoft-edge`, or `brave-browser`): required for SharePoint sign-in and link extraction. Official Chromium builds are listed at [chromium.org/getting-involved/download-chromium](https://www.chromium.org/getting-involved/download-chromium/) (and snapshots at [download-chromium.appspot.com](https://download-chromium.appspot.com)).
+- **[FFmpeg](https://ffmpeg.org/download.html)**: required for **Native** muxing/transcoding, **FFmpeg** mode, and embedding subtitles. Download official builds or distribution packages from [ffmpeg.org/download.html](https://ffmpeg.org/download.html).
+- **[yt-dlp](https://github.com/yt-dlp/yt-dlp#installation)**: optional, used by **yt-dlp** and **Direct** modes or as an **Auto** fallback. See [github.com/yt-dlp/yt-dlp#installation](https://github.com/yt-dlp/yt-dlp#installation).
+
+<Callout type="info" title="Built-in tool checks">
+  Spout automatically checks for Chromium, FFmpeg, and yt-dlp on startup and shows download links or
+  custom binary pickers under **Settings → Engine**.
+</Callout>
+
+<Tabs groupId="os" items={['Linux', 'macOS', 'Windows']} persist>
+<Tab value="Linux">
+
+Package managers and package names vary by distribution (`chromium`, `ffmpeg`, `yt-dlp`). Install them from your distribution's repositories, or download official builds directly from [ffmpeg.org/download.html](https://ffmpeg.org/download.html), [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation), and [chromium.org](https://www.chromium.org/getting-involved/download-chromium/) (Google Chrome, Chromium, Microsoft Edge, or Brave all work).
+
+If you install standalone binaries outside `PATH`, set their paths under **Settings → Engine → Binaries**.
+
+</Tab>
+<Tab value="macOS">
+
+Install with Homebrew or download official builds from [ffmpeg.org/download.html](https://ffmpeg.org/download.html), [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation), and [chromium.org](https://www.chromium.org/getting-involved/download-chromium/):
+
+```bash
+brew install --cask chromium
+brew install ffmpeg yt-dlp
+```
+
+</Tab>
+<Tab value="Windows">
+
+Install with `winget` or download official builds from [ffmpeg.org/download.html](https://ffmpeg.org/download.html) and [yt-dlp](https://github.com/yt-dlp/yt-dlp#installation) (Microsoft Edge is built into Windows; Chrome, Chromium, or Brave also work):
+
+```powershell
+winget install Gyan.FFmpeg yt-dlp.yt-dlp
+```
+
+</Tab>
+</Tabs>
+
+## Run or build from source
+
+Building or running from source requires [Rust](https://www.rust-lang.org/tools/install), [Bun](https://bun.sh/), and the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
+
+<Steps>
+<Step>
+
+Clone the repository and install workspace dependencies:
+
+```bash
+git clone https://github.com/sanoojes/Spout.git
+cd Spout
+bun install
+```
+
+</Step>
+<Step>
+
+Start the desktop app in development mode:
+
+```bash
+bun run tauri dev
+```
+
+</Step>
+<Step>
+
+Or build a release package for your platform:
+
+```bash
+bun run tauri build
+```
+
+For an unbundled binary without platform installers:
+
+```bash
+bun run tauri build --debug --no-bundle
+```
+
+</Step>
+</Steps>
+
+## Workspace commands
+
+The repository uses Bun workspaces with Turborepo, Oxlint, Oxfmt, and Cargo:
+
+| Command                                   | Action                                  |
+| ----------------------------------------- | --------------------------------------- |
+| `bun run dev`                             | Start Tauri desktop app and docs server |
+| `bun run check`                           | Type-check SvelteKit frontend           |
+| `bun run lint`                            | Run Oxlint across the root workspace    |
+| `bun run fmt:check`                       | Check formatting with Oxfmt             |
+| `bun --bun turbo run check`               | Check Svelte, Next.js docs, and Cargo   |
+| `bun --bun turbo run lint`                | Lint root, docs, and Cargo Clippy       |
+| `bun --bun turbo run test`                | Run Cargo unit tests                    |
+| `bun --bun turbo run build --filter=docs` | Build the static documentation output   |

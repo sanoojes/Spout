@@ -1,0 +1,111 @@
+{
+	"$schema": "https://turborepo.dev/schema.json",
+	"ui": "tui",
+	"futureFlags": {
+		"experimentalCargoWorkspaces": true,
+		"experimentalTaskCommand": true
+	},
+	"tasks": {
+		"//#build": {
+			"inputs": [
+				"src/**",
+				"static/**",
+				"package.json",
+				"svelte.config.js",
+				"vite.config.js",
+				"tsconfig.json"
+			],
+			"outputs": ["build/**", ".svelte-kit/**"]
+		},
+		"//#check": {
+			"inputs": ["src/**", "package.json", "svelte.config.js", "tsconfig.json"],
+			"outputs": [".svelte-kit/tsconfig.json"]
+		},
+		"//#lint": {
+			"inputs": [
+				"src/**",
+				"docs/src/**",
+				"src-tauri/src/**/*.js",
+				".oxlintrc.json",
+				"docs/.oxlintrc.json",
+				"package.json"
+			],
+			"outputs": []
+		},
+		"//#fmt:check": {
+			"inputs": [
+				"src/**",
+				"docs/src/**",
+				"docs/content/**",
+				"README.md",
+				".oxfmtrc.json",
+				"package.json"
+			],
+			"outputs": []
+		},
+		"build": {
+			"dependsOn": ["^build"],
+			"env": ["NEXT_PUBLIC_BASE_PATH", "NEXT_PUBLIC_SITE_URL"],
+			"inputs": [
+				"src/**",
+				"content/**",
+				"next.config.mjs",
+				"postcss.config.mjs",
+				"package.json",
+				"tsconfig.json"
+			],
+			"outputs": ["out/**", ".next/**", "!.next/cache/**"]
+		},
+		"check": {
+			"inputs": ["src/**", "content/**", "next.config.mjs", "package.json", "tsconfig.json"],
+			"outputs": [".next/types/**", ".next/dev/types/**"]
+		},
+		"dev": {
+			"cache": false,
+			"persistent": true
+		},
+		"spout#dev": {
+			"command": ["bun", "--bun", "tauri", "dev"],
+			"cache": false,
+			"persistent": true
+		},
+		"lint": {
+			"inputs": ["src/**", ".oxlintrc.json", "package.json"],
+			"outputs": []
+		},
+		"spout#build": {
+			"dependsOn": ["//#build"],
+			"inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/build/**"]
+		},
+		"spout-workspace#lint": {
+			"command": [
+				"cargo",
+				"clippy",
+				"--workspace",
+				"--all-targets",
+				"--locked",
+				"--",
+				"-D",
+				"warnings"
+			]
+		},
+		"spout-workspace#test": {
+			"command": ["cargo", "test", "--workspace", "--locked"]
+		},
+		"spout-workspace#fmt:check": {
+			"command": ["cargo", "fmt", "--all", "--", "--check"]
+		},
+		"spout#lint": {
+			"command": [
+				"cargo",
+				"clippy",
+				"--package=spout",
+				"--all-targets",
+				"--locked",
+				"--",
+				"-D",
+				"warnings"
+			]
+		}
+	}
+}

@@ -1,0 +1,53 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capability for the main Spout window",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:default",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-set-focus",
+    "core:window:allow-set-progress-bar",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "clipboard-manager:allow-write-text",
+    "clipboard-manager:allow-read-text",
+    "notification:default",
+    "store:default",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "$DOWNLOAD" },
+        { "path": "$DOWNLOAD/**/*" }
+      ]
+    },
+    "fs:allow-write-text-file",
+    "fs:allow-read-text-file",
+    "allow-check-dependencies",
+    "allow-get-default-downloads-dir",
+    "allow-load-settings",
+    "allow-save-settings",
+    "allow-clear-browser-session",
+    "allow-reset-app-state",
+    "allow-ensure-output-dir",
+    "allow-get-unique-output-path",
+    "allow-open-output-path",
+    "allow-open-tool-download-url",
+    "allow-subscribe-logs",
+    "allow-clear-logs",
+    "allow-import-folder-urls",
+    "allow-focus-browser-window",
+    "allow-start-video-download",
+    "allow-get-runtime-downloads",
+    "allow-clear-runtime-tasks",
+    "allow-resolve-file-conflict",
+    "allow-get-pending-file-conflicts",
+    "allow-check-output-conflict",
+    "allow-cancel-download",
+    "allow-stop-all-downloads",
+    "allow-sync-queue-summary",
+    "allow-hide-to-tray",
+    "allow-confirm-app-exit"
+  ]
+}

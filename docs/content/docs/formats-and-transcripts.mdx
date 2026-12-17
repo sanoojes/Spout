@@ -1,0 +1,44 @@
+---
+title: Formats & Transcripts
+description: Output containers, audio extraction, PDFs, quality caps, and Stream transcripts.
+---
+
+Set defaults in **Settings → Downloads**, or override the format per item from the queue row context menu.
+
+## Output formats
+
+| Category        | Formats                                   | Notes                                                                           |
+| --------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| Video           | `mp4`, `mkv`, `mov`, `webm`, `avi`, `flv` | `webm` transcodes H.264/AAC sources; other containers stream-copy when possible |
+| Audio only      | `m4a`, `mp3`                              | Extracts the audio stream without video                                         |
+| Document        | `pdf`                                     | PDF links always keep `.pdf` regardless of the default media format             |
+| Transcript only | `vtt`, `srt`, `txt`, `json`               | Downloads only the Stream transcript without video or audio                     |
+
+<Callout type="info" title="View-only PDFs">
+  Download-restricted SharePoint PDFs are fetched via `/transform/passthrough` or `/transform/pdf`
+  using your active browser session.
+</Callout>
+
+## Max quality
+
+**Max quality** caps the vertical resolution selected from MPEG-DASH video streams:
+
+- `Best` (default)
+- `1080p`
+- `720p`
+- `480p`
+
+## Subtitles and transcripts
+
+Under **Settings → Downloads**, **Subtitles & transcripts** controls how Microsoft Stream captions are handled for video downloads:
+
+- **Embed** (default): muxes captions directly into `mp4`, `mov`, `mkv`, and `webm` video files using FFmpeg (requires FFmpeg). Containers that do not support embedded captions (`avi`, `flv`) and audio-only formats (`m4a`, `mp3`) skip embedding.
+- **Save sidecar**: writes a separate transcript file next to the video using **Transcript file format** (`vtt`, `srt`, `txt`, or `json`).
+- **Off**: skips transcript extraction.
+
+If transcript extraction or subtitle embedding fails (or is skipped for an unsupported video container), the downloaded video is kept and Spout surfaces a warning on the queue row and via toast notification.
+
+Additional transcript options:
+
+- **Speaker names in captions**: prefixes `vtt` and `srt` cues with the speaker name when available (applies to embedded, sidecar, and transcript-only downloads).
+- **Grouped timestamps**: adds `[hh:mm:ss]` before each speaker block in **Grouped (.txt)** transcripts (sidecar or transcript-only).

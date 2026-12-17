@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Spout — Keep Browser Open</title>
+		<link
+			rel="icon"
+			type="image/svg+xml"
+			href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='translate(-1.769 -.4364)scale(.444226)'%3E%3Ccircle cx='48' cy='24' r='20' fill='%23036c70'/%3E%3Ccircle cx='56' cy='52' r='18' fill='%231a9ba1'/%3E%3Crect width='44' height='44' x='6' y='22' fill='%23038387' rx='10'/%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='4.5' d='M28 32v18m-9-9 9 9 9-9'/%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='4.5' d='M18 57h20'/%3E%3C/g%3E%3C/svg%3E"
+		/>
+		<style>
+			:root {
+				color-scheme: dark light;
+				--radius: 0.625rem;
+				--background: oklch(0.145 0 0);
+				--foreground: oklch(0.985 0 0);
+				--card: oklch(0.205 0 0);
+				--secondary: oklch(0.269 0 0);
+				--muted: oklch(0.269 0 0);
+				--muted-foreground: oklch(0.708 0 0);
+				--border: oklch(1 0 0 / 10%);
+				--signal: oklch(0.746 0.16 232.661);
+				--positive: oklch(0.723 0.191 149.579);
+				--warning: oklch(0.828 0.189 84.429);
+				--destructive: oklch(0.704 0.191 22.216);
+				--warning-soft: oklch(0.828 0.189 84.429 / 10%);
+				--warning-border: oklch(0.828 0.189 84.429 / 28%);
+			}
+			@media (prefers-color-scheme: light) {
+				:root {
+					--background: oklch(1 0 0);
+					--foreground: oklch(0.145 0 0);
+					--card: oklch(1 0 0);
+					--secondary: oklch(0.97 0 0);
+					--muted: oklch(0.97 0 0);
+					--muted-foreground: oklch(0.556 0 0);
+					--border: oklch(0.922 0 0);
+					--signal: oklch(0.588 0.158 241.966);
+					--positive: oklch(0.627 0.194 149.214);
+					--warning: oklch(0.666 0.179 58.318);
+					--destructive: oklch(0.577 0.245 27.325);
+					--warning-soft: oklch(0.769 0.188 70.08 / 10%);
+					--warning-border: oklch(0.769 0.188 70.08 / 30%);
+				}
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				min-height: 100vh;
+				display: grid;
+				place-items: center;
+				padding: 20px;
+				background: var(--background);
+				color: var(--foreground);
+				font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+				font-size: 14px;
+				line-height: 1.5;
+				-webkit-font-smoothing: antialiased;
+			}
+			.wrap {
+				width: 100%;
+				max-width: 560px;
+				min-width: 0;
+			}
+			.card {
+				background: var(--card);
+				border: 1px solid var(--border);
+				border-radius: var(--radius);
+				padding: 20px;
+				min-width: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+			}
+			.header {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+			}
+			.brand {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				min-width: 0;
+			}
+			.brand svg {
+				width: 18px;
+				height: 18px;
+				flex-shrink: 0;
+			}
+			h1 {
+				margin: 0;
+				font-size: 15px;
+				font-weight: 600;
+				letter-spacing: -0.01em;
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+			}
+			.state {
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				font-size: 12px;
+				font-weight: 500;
+				color: var(--state-color, var(--muted-foreground));
+				flex-shrink: 0;
+			}
+			.dot {
+				width: 7px;
+				height: 7px;
+				border-radius: 999px;
+				background: var(--dot-color, var(--state-color, var(--muted-foreground)));
+			}
+			.state.ready {
+				--dot-color: var(--positive);
+			}
+			.state.active {
+				--state-color: var(--signal);
+			}
+			.state.warn {
+				--state-color: var(--warning);
+			}
+			.state.error {
+				--state-color: var(--destructive);
+			}
+
+			.notice {
+				background: var(--muted);
+				border: 1px solid var(--border);
+				color: var(--muted-foreground);
+				border-radius: calc(var(--radius) * 0.8);
+				padding: 11px 14px;
+				font-size: 13px;
+			}
+			.notice strong {
+				color: var(--foreground);
+				font-weight: 500;
+			}
+			.notice.warn {
+				background: var(--warning-soft);
+				border-color: var(--warning-border);
+				color: var(--warning);
+			}
+			.notice.warn strong {
+				color: var(--warning);
+			}
+
+			.stats {
+				display: grid;
+				grid-template-columns: repeat(4, minmax(0, 1fr));
+				gap: 8px;
+			}
+			@media (max-width: 440px) {
+				body {
+					padding: 12px;
+				}
+				.card {
+					padding: 14px;
+					gap: 12px;
+				}
+				.stats {
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+				}
+			}
+			.stat {
+				background: var(--background);
+				border: 1px solid var(--border);
+				border-radius: calc(var(--radius) * 0.8);
+				padding: 10px 12px;
+				min-width: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 2px;
+			}
+			.stat-val {
+				font-size: 18px;
+				font-weight: 600;
+				line-height: 1.25;
+				font-variant-numeric: tabular-nums;
+			}
+			.stat-val.active {
+				color: var(--signal);
+			}
+			.stat-val.done {
+				color: var(--positive);
+			}
+			.stat-val.failed {
+				color: var(--destructive);
+			}
+			.stat-lbl {
+				font-size: 12px;
+				color: var(--muted-foreground);
+			}
+
+			.tasks {
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+			.tasks:empty {
+				display: none;
+			}
+			.task {
+				background: var(--background);
+				border: 1px solid var(--border);
+				border-radius: calc(var(--radius) * 0.8);
+				padding: 12px;
+				min-width: 0;
+				display: flex;
+				flex-direction: column;
+				gap: 8px;
+			}
+			.task-top {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				min-width: 0;
+			}
+			.task-title {
+				font-size: 13px;
+				font-weight: 500;
+				min-width: 0;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.task-meta {
+				font-size: 12px;
+				font-weight: 500;
+				color: var(--muted-foreground);
+				font-variant-numeric: tabular-nums;
+				flex-shrink: 0;
+			}
+			.task-meta.downloading {
+				color: var(--signal);
+			}
+			.task-meta.warn {
+				color: var(--warning);
+			}
+			@media (max-width: 320px) {
+				.header,
+				.task-top {
+					flex-wrap: wrap;
+					gap: 4px 12px;
+				}
+			}
+
+			.bar {
+				height: 5px;
+				border-radius: 999px;
+				background: var(--secondary);
+				overflow: hidden;
+			}
+			.bar-fill {
+				width: 100%;
+				height: 100%;
+				background: var(--signal);
+				transform-origin: left;
+				transform: scaleX(0);
+				transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+			}
+			.bar.indeterminate .bar-fill {
+				width: 38%;
+				transition: none;
+				animation: slide 1.15s ease-in-out infinite;
+			}
+			@keyframes slide {
+				0% {
+					transform: translateX(-110%);
+				}
+				100% {
+					transform: translateX(300%);
+				}
+			}
+			@media (prefers-reduced-motion: reduce) {
+				.bar-fill {
+					transition: none;
+				}
+				.bar.indeterminate .bar-fill {
+					width: 100%;
+					transform: scaleX(0.35);
+					animation: none;
+				}
+			}
+
+			.task-detail {
+				font-size: 12px;
+				color: var(--muted-foreground);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+
+			.footer {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: space-between;
+				gap: 4px 12px;
+				padding-top: 2px;
+				font-size: 12px;
+				color: var(--muted-foreground);
+			}
+		</style>
+	</head>
+	<body>
+		<main class="wrap">
+			<section class="card">
+				<div class="header">
+					<div class="brand">
+						<svg viewBox="0 0 32 32" aria-hidden="true">
+							<g transform="translate(-1.769 -.4364)scale(.444226)">
+								<circle cx="48" cy="24" r="20" fill="#036c70" />
+								<circle cx="56" cy="52" r="18" fill="#1a9ba1" />
+								<rect width="44" height="44" x="6" y="22" fill="#038387" rx="10" />
+								<path
+									fill="none"
+									stroke="#fff"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									stroke-width="4.5"
+									d="M28 32v18m-9-9 9 9 9-9"
+								/>
+								<path
+									fill="none"
+									stroke="#fff"
+									stroke-linecap="round"
+									stroke-width="4.5"
+									d="M18 57h20"
+								/>
+							</g>
+						</svg>
+						<h1>Spout Browser Session</h1>
+					</div>
+					<span id="state" class="state ready">
+						<span class="dot" aria-hidden="true"></span>
+						<span id="state-label">Connected</span>
+					</span>
+				</div>
+
+				<div id="notice" class="notice">
+					<strong id="notice-title">Keep this window open.</strong>
+					<span id="notice-body"
+						>Downloads open temporary tabs here and reuse your Microsoft sign-in. Closing it clears
+						active session state.</span
+					>
+				</div>
+
+				<div class="stats" aria-label="Queue summary">
+					<div class="stat">
+						<div id="s-queued" class="stat-val">0</div>
+						<div class="stat-lbl">Pending</div>
+					</div>
+					<div class="stat">
+						<div id="s-active" class="stat-val">0</div>
+						<div class="stat-lbl">Active</div>
+					</div>
+					<div class="stat">
+						<div id="s-done" class="stat-val">0</div>
+						<div class="stat-lbl">Done</div>
+					</div>
+					<div class="stat">
+						<div id="s-failed" class="stat-val">0</div>
+						<div class="stat-lbl">Failed</div>
+					</div>
+				</div>
+
+				<div id="tasks" class="tasks" aria-live="polite"></div>
+
+				<div class="footer">
+					<span id="footer-msg">Waiting for tasks from Spout</span>
+					<span id="last-sync" aria-hidden="true"></span>
+				</div>
+			</section>
+		</main>
+
+		<script>
+			const stateEl = document.getElementById('state');
+			const stateLabel = document.getElementById('state-label');
+			const noticeEl = document.getElementById('notice');
+			const noticeTitleEl = document.getElementById('notice-title');
+			const noticeBodyEl = document.getElementById('notice-body');
+			const sQueued = document.getElementById('s-queued');
+			const sActive = document.getElementById('s-active');
+			const sDone = document.getElementById('s-done');
+			const sFailed = document.getElementById('s-failed');
+			const tasksEl = document.getElementById('tasks');
+			const footerMsg = document.getElementById('footer-msg');
+			const lastSyncEl = document.getElementById('last-sync');
+
+			const taskNodes = new Map();
+			let eventSource = null;
+			let reconnectTimer = null;
+			let consecutiveFailures = 0;
+			let lastRaw = '';
+
+			function createTaskNode() {
+				const card = document.createElement('div');
+				card.className = 'task';
+
+				const top = document.createElement('div');
+				top.className = 'task-top';
+
+				const title = document.createElement('span');
+				title.className = 'task-title';
+
+				const meta = document.createElement('span');
+				meta.className = 'task-meta';
+
+				top.append(title, meta);
+
+				const bar = document.createElement('div');
+				bar.className = 'bar';
+				const fill = document.createElement('div');
+				fill.className = 'bar-fill';
+				bar.appendChild(fill);
+
+				const detail = document.createElement('div');
+				detail.className = 'task-detail';
+
+				card.append(top, bar, detail);
+				return { card, title, meta, bar, fill, detail };
+			}
+
+			function updateTaskNode(node, task) {
+				node.title.textContent = task.title || `Task #${task.id}`;
+				const phase = task.phase || 'Loading';
+				const isDownloading = phase === 'Downloading';
+				const isNeedsAction =
+					phase === 'Conflict' || (task.detail && task.detail.toLowerCase().includes('sign-in'));
+
+				if (isDownloading) {
+					const pct = Math.max(0, Math.min(100, Number(task.progress) || 0));
+					node.meta.textContent = `${pct}%`;
+					node.meta.className = 'task-meta downloading';
+					node.bar.className = 'bar';
+					node.bar.style.display = 'block';
+					node.fill.style.transform = `scaleX(${pct / 100})`;
+				} else {
+					node.meta.textContent = phase;
+					node.meta.className = isNeedsAction ? 'task-meta warn' : 'task-meta';
+					node.bar.className = 'bar indeterminate';
+					node.bar.style.display = phase === 'Conflict' ? 'none' : 'block';
+					node.fill.style.transform = '';
+				}
+
+				if (task.detail) {
+					node.detail.style.display = 'block';
+					node.detail.textContent = task.detail;
+				} else {
+					node.detail.style.display = 'none';
+				}
+			}
+
+			function updateNotice(mode) {
+				if (mode === 'signin') {
+					noticeEl.className = 'notice warn';
+					noticeTitleEl.textContent = 'Sign-in required.';
+					noticeBodyEl.textContent =
+						' Switch to the Microsoft login tab in this window to authenticate, then extraction will resume automatically.';
+				} else if (mode === 'conflict') {
+					noticeEl.className = 'notice warn';
+					noticeTitleEl.textContent = 'Action needed in Spout.';
+					noticeBodyEl.textContent =
+						' Choose whether to rename or overwrite the existing file in the Spout window.';
+				} else {
+					noticeEl.className = 'notice';
+					noticeTitleEl.textContent = 'Keep this window open.';
+					noticeBodyEl.textContent =
+						' Downloads open temporary tabs here and reuse your Microsoft sign-in. Closing it clears active session state.';
+				}
+			}
+
+			function render(data) {
+				const queued = Number(data.queued ?? 0);
+				const active = Number(data.active ?? 0);
+				const completed = Number(data.completed ?? 0);
+				const failed = Number(data.failed ?? 0);
+
+				sQueued.textContent = String(queued);
+				sActive.textContent = String(active);
+				sActive.className = active > 0 ? 'stat-val active' : 'stat-val';
+				sDone.textContent = String(completed);
+				sDone.className = completed > 0 ? 'stat-val done' : 'stat-val';
+				sFailed.textContent = String(failed);
+				sFailed.className = failed > 0 ? 'stat-val failed' : 'stat-val';
+
+				const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+				const hasConflict = tasks.some((t) => t.phase === 'Conflict');
+				const downloadingTasks = tasks.filter((t) => t.phase === 'Downloading');
+
+				if (data.state === 'signin') {
+					stateEl.className = 'state warn';
+					stateLabel.textContent = 'Sign in needed';
+					document.title = 'Sign in needed · Spout Browser';
+					updateNotice('signin');
+				} else if (hasConflict) {
+					stateEl.className = 'state warn';
+					stateLabel.textContent = 'Action needed';
+					document.title = 'Action needed · Spout Browser';
+					updateNotice('conflict');
+				} else if (data.state === 'active' || tasks.length > 0) {
+					stateEl.className = 'state active';
+					stateLabel.textContent = downloadingTasks.length > 0 ? 'Downloading' : 'Extracting';
+					if (downloadingTasks.length > 0) {
+						const avg = Math.round(
+							downloadingTasks.reduce((sum, t) => sum + (Number(t.progress) || 0), 0) /
+								downloadingTasks.length,
+						);
+						document.title = `${avg}% · Spout Browser`;
+					} else {
+						document.title = 'Extracting · Spout Browser';
+					}
+					updateNotice('normal');
+				} else {
+					stateEl.className = 'state ready';
+					stateLabel.textContent = 'Ready';
+					document.title = 'Spout — Keep Browser Open';
+					updateNotice('normal');
+				}
+
+				const seenIds = new Set();
+				for (const task of tasks) {
+					const key = String(task.id);
+					seenIds.add(key);
+					let node = taskNodes.get(key);
+					if (!node) {
+						node = createTaskNode();
+						taskNodes.set(key, node);
+						tasksEl.appendChild(node.card);
+					}
+					updateTaskNode(node, task);
+				}
+
+				for (const [key, node] of taskNodes.entries()) {
+					if (!seenIds.has(key)) {
+						node.card.remove();
+						taskNodes.delete(key);
+					}
+				}
+
+				if (tasks.length > 0) {
+					footerMsg.textContent = `${tasks.length} task${tasks.length === 1 ? '' : 's'} in progress`;
+				} else if (queued > 0) {
+					footerMsg.textContent = `${queued} queued item${queued === 1 ? '' : 's'} waiting`;
+				} else {
+					footerMsg.textContent = 'Waiting for tasks from Spout';
+				}
+			}
+
+			function updateSyncClock() {
+				lastSyncEl.textContent = new Date().toLocaleTimeString([], {
+					hour: '2-digit',
+					minute: '2-digit',
+					second: '2-digit',
+				});
+			}
+
+			function applyPayload(raw, data) {
+				consecutiveFailures = 0;
+				updateSyncClock();
+				if (raw && raw === lastRaw) return;
+				lastRaw = raw;
+				render(data);
+			}
+
+			function clearTasks() {
+				for (const node of taskNodes.values()) {
+					node.card.remove();
+				}
+				taskNodes.clear();
+			}
+
+			function closeStream() {
+				if (eventSource) {
+					eventSource.close();
+					eventSource = null;
+				}
+			}
+
+			function clearReconnectTimer() {
+				if (reconnectTimer !== null) {
+					clearTimeout(reconnectTimer);
+					reconnectTimer = null;
+				}
+			}
+
+			function handleDisconnect() {
+				consecutiveFailures += 1;
+				stateEl.className = 'state error';
+				stateLabel.textContent = consecutiveFailures >= 2 ? 'Disconnected' : 'Reconnecting';
+				document.title = 'Reconnecting · Spout Browser';
+				if (consecutiveFailures >= 2) {
+					clearTasks();
+					lastRaw = '';
+					footerMsg.textContent = 'Spout is closed — leave open to auto-reconnect';
+				} else {
+					footerMsg.textContent = 'Reconnecting to Spout...';
+				}
+			}
+
+			function scheduleReconnect() {
+				clearReconnectTimer();
+				const delay = document.hidden
+					? 3000
+					: Math.min(4000, Math.round(1000 * Math.pow(1.5, Math.max(0, consecutiveFailures - 1))));
+				reconnectTimer = setTimeout(connect, delay);
+			}
+
+			async function fetchStatusOnce() {
+				clearReconnectTimer();
+				try {
+					const res = await fetch('/status', {
+						cache: 'no-store',
+						signal: AbortSignal.timeout(1500),
+					});
+					if (!res.ok) throw new Error('status');
+					const raw = await res.text();
+					applyPayload(raw, JSON.parse(raw));
+					reconnectTimer = setTimeout(fetchStatusOnce, document.hidden ? 3000 : 1200);
+				} catch {
+					handleDisconnect();
+					reconnectTimer = setTimeout(fetchStatusOnce, document.hidden ? 3000 : 2000);
+				}
+			}
+
+			function connect() {
+				if (typeof EventSource !== 'function') {
+					fetchStatusOnce();
+					return;
+				}
+				closeStream();
+				clearReconnectTimer();
+				const es = new EventSource('/events');
+				eventSource = es;
+				es.addEventListener('status', (ev) => {
+					try {
+						applyPayload(ev.data, JSON.parse(ev.data));
+					} catch {}
+				});
+				es.onerror = () => {
+					closeStream();
+					handleDisconnect();
+					scheduleReconnect();
+				};
+			}
+
+			document.addEventListener('visibilitychange', () => {
+				if (!document.hidden && !eventSource) {
+					clearReconnectTimer();
+					connect();
+				}
+			});
+
+			connect();
+		</script>
+	</body>
+</html>

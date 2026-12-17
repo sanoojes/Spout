@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "index",
+    "getting-started",
+    "---Usage---",
+    "adding-downloads",
+    "authentication-and-access",
+    "formats-and-transcripts",
+    "---Reference---",
+    "settings-reference",
+    "troubleshooting",
+    "---Legal---",
+    "privacy",
+    "terms"
+  ]
+}

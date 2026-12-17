@@ -1,0 +1,39 @@
+{
+	"$schema": "./node_modules/oxfmt/configuration_schema.json",
+	"printWidth": 100,
+	"tabWidth": 2,
+	"useTabs": true,
+	"semi": true,
+	"singleQuote": true,
+	"sortTailwindcss": true,
+	"svelte": true,
+	"overrides": [
+		{
+			"files": ["docs/**"],
+			"options": {
+				"useTabs": false,
+				"tabWidth": 2
+			}
+		}
+	],
+	"ignorePatterns": [
+		"node_modules",
+		"build",
+		"dist",
+		".svelte-kit",
+		"src-tauri/target",
+		"src-tauri/Cargo.toml",
+		"src-tauri/Cargo.lock",
+		"src-tauri/capabilities",
+		"src-tauri/permissions",
+		"src/lib/components/ui",
+		"docs/.next",
+		"docs/out",
+		"docs/.source",
+		"bun.lock",
+		"AGENTS.md",
+		"CLAUDE.md",
+		"skills-lock.json",
+		"components.json"
+	]
+}

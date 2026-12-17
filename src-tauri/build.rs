@@ -1,0 +1,32 @@
+fn main() {
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&[
+            "check_dependencies",
+            "get_default_downloads_dir",
+            "load_settings",
+            "save_settings",
+            "clear_browser_session",
+            "reset_app_state",
+            "ensure_output_dir",
+            "get_unique_output_path",
+            "open_output_path",
+            "open_tool_download_url",
+            "subscribe_logs",
+            "clear_logs",
+            "import_folder_urls",
+            "focus_browser_window",
+            "start_video_download",
+            "get_runtime_downloads",
+            "clear_runtime_tasks",
+            "resolve_file_conflict",
+            "get_pending_file_conflicts",
+            "check_output_conflict",
+            "cancel_download",
+            "stop_all_downloads",
+            "sync_queue_summary",
+            "hide_to_tray",
+            "confirm_app_exit",
+        ]),
+    ))
+    .expect("failed to build tauri application");
+}
