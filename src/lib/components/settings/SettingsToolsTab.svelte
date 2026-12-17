@@ -1,21 +1,21 @@
 <script lang="ts">
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import XIcon from '@lucide/svelte/icons/x';
-	import { toast } from 'svelte-sonner';
-	import { openToolDownloadUrl, pickDirectory, pickExecutable } from '$lib/api/tauri';
+	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
+	import InfoIcon from "@lucide/svelte/icons/info";
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+	import XIcon from "@lucide/svelte/icons/x";
+	import { toast } from "svelte-sonner";
+	import { openToolDownloadUrl, pickDirectory, pickExecutable } from "$lib/api/tauri";
 	import SettingsDropdown, {
 		type DropdownOption,
-	} from '$lib/components/settings/SettingsDropdown.svelte';
-	import * as Alert from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Field from '$lib/components/ui/field';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import { Switch } from '$lib/components/ui/switch';
-	import type { AppSettings, DependencyStatus, DownloaderKind } from '$lib/types';
+	} from "$lib/components/settings/SettingsDropdown.svelte";
+	import * as Alert from "$lib/components/ui/alert";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import * as Field from "$lib/components/ui/field";
+	import * as InputGroup from "$lib/components/ui/input-group";
+	import { Switch } from "$lib/components/ui/switch";
+	import type { AppSettings, DependencyStatus, DownloaderKind } from "$lib/types";
 
 	interface Props {
 		draft: AppSettings;
@@ -25,54 +25,54 @@
 	let { draft = $bindable(), deps }: Props = $props();
 
 	const DOWNLOADER_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'auto', label: 'Auto' },
-		{ value: 'dash-mpd', label: 'Native' },
-		{ value: 'yt-dlp', label: 'yt-dlp' },
-		{ value: 'ffmpeg', label: 'FFmpeg' },
-		{ value: 'direct', label: 'Direct' },
+		{ value: "auto", label: "Auto" },
+		{ value: "dash-mpd", label: "Native" },
+		{ value: "yt-dlp", label: "yt-dlp" },
+		{ value: "ffmpeg", label: "FFmpeg" },
+		{ value: "direct", label: "Direct" },
 	];
 
 	const CONNECTION_OPTIONS: readonly DropdownOption[] = [
-		{ value: '0', label: 'Auto' },
-		{ value: '1', label: '1' },
-		{ value: '2', label: '2' },
-		{ value: '4', label: '4' },
-		{ value: '8', label: '8' },
-		{ value: '16', label: '16' },
+		{ value: "0", label: "Auto" },
+		{ value: "1", label: "1" },
+		{ value: "2", label: "2" },
+		{ value: "4", label: "4" },
+		{ value: "8", label: "8" },
+		{ value: "16", label: "16" },
 	];
 
 	const HTTP_CHUNK_OPTIONS: readonly DropdownOption[] = [
-		{ value: '0', label: 'Off' },
-		{ value: '5', label: '5M' },
-		{ value: '10', label: '10M' },
-		{ value: '20', label: '20M' },
+		{ value: "0", label: "Off" },
+		{ value: "5", label: "5M" },
+		{ value: "10", label: "10M" },
+		{ value: "20", label: "20M" },
 	];
 
-	let usesDirect = $derived(draft.downloader === 'auto' || draft.downloader === 'direct');
+	let usesDirect = $derived(draft.downloader === "auto" || draft.downloader === "direct");
 	let usesFragments = $derived(
-		draft.downloader === 'auto' || draft.downloader === 'dash-mpd' || draft.downloader === 'yt-dlp',
+		draft.downloader === "auto" || draft.downloader === "dash-mpd" || draft.downloader === "yt-dlp",
 	);
-	let usesDash = $derived(draft.downloader !== 'direct');
+	let usesDash = $derived(draft.downloader !== "direct");
 	let missingEngineTool = $derived.by(
 		(): {
-			kind: 'ffmpeg' | 'ytdlp';
+			kind: "ffmpeg" | "ytdlp";
 			message: string;
 		} | null => {
 			if (
-				(draft.downloader === 'auto' ||
-					draft.downloader === 'dash-mpd' ||
-					draft.downloader === 'ffmpeg') &&
+				(draft.downloader === "auto" ||
+					draft.downloader === "dash-mpd" ||
+					draft.downloader === "ffmpeg") &&
 				!deps.ffmpegOk
 			) {
 				return {
-					kind: 'ffmpeg',
-					message: 'FFmpeg is required for this downloader; install on PATH or set a path below.',
+					kind: "ffmpeg",
+					message: "FFmpeg is required for this downloader; install on PATH or set a path below.",
 				};
 			}
-			if ((draft.downloader === 'yt-dlp' || draft.downloader === 'direct') && !deps.ytdlpOk) {
+			if ((draft.downloader === "yt-dlp" || draft.downloader === "direct") && !deps.ytdlpOk) {
 				return {
-					kind: 'ytdlp',
-					message: 'yt-dlp is required for this downloader; install on PATH or set a path below.',
+					kind: "ytdlp",
+					message: "yt-dlp is required for this downloader; install on PATH or set a path below.",
 				};
 			}
 			return null;
@@ -80,27 +80,27 @@
 	);
 
 	const TOOL_HELP: Record<
-		'ffmpeg' | 'ytdlp' | 'browser',
+		"ffmpeg" | "ytdlp" | "browser",
 		{ missingHint: string; linkLabel: string }
 	> = {
 		ffmpeg: {
 			missingHint:
-				'Required for Native muxing, FFmpeg mode, and subtitle embedding. Install via your package manager or official builds and add to PATH, or browse to the executable.',
-			linkLabel: 'Download FFmpeg',
+				"Required for Native muxing, FFmpeg mode, and subtitle embedding. Install via your package manager or official builds and add to PATH, or browse to the executable.",
+			linkLabel: "Download FFmpeg",
 		},
 		ytdlp: {
 			missingHint:
-				'Optional for Auto mode; required for yt-dlp and Direct modes. Install via your package manager or official release, or browse to the executable.',
-			linkLabel: 'Install yt-dlp',
+				"Optional for Auto mode; required for yt-dlp and Direct modes. Install via your package manager or official release, or browse to the executable.",
+			linkLabel: "Install yt-dlp",
 		},
 		browser: {
 			missingHint:
-				'Required for SharePoint sign-in and link extraction. Install Chromium, Chrome, Edge, or Brave, or browse to the executable.',
-			linkLabel: 'Download Chromium',
+				"Required for SharePoint sign-in and link extraction. Install Chromium, Chrome, Edge, or Brave, or browse to the executable.",
+			linkLabel: "Download Chromium",
 		},
 	};
 
-	async function openDownloadPage(kind: 'ffmpeg' | 'ytdlp' | 'browser') {
+	async function openDownloadPage(kind: "ffmpeg" | "ytdlp" | "browser") {
 		try {
 			await openToolDownloadUrl(kind);
 		} catch (err) {
@@ -109,20 +109,20 @@
 	}
 
 	async function browseTempDir() {
-		const path = await pickDirectory('Select temp folder');
+		const path = await pickDirectory("Select temp folder");
 		if (path) draft.ytdlpTmpOut = path;
 	}
 
-	async function browseBinary(kind: 'ffmpeg' | 'ytdlp' | 'browser') {
+	async function browseBinary(kind: "ffmpeg" | "ytdlp" | "browser") {
 		const titles = {
-			ffmpeg: 'Select FFmpeg binary',
-			ytdlp: 'Select yt-dlp binary',
-			browser: 'Select Chromium or Chrome binary',
+			ffmpeg: "Select FFmpeg binary",
+			ytdlp: "Select yt-dlp binary",
+			browser: "Select Chromium or Chrome binary",
 		};
 		const path = await pickExecutable(titles[kind]);
 		if (!path) return;
-		if (kind === 'ffmpeg') draft.ffmpegPath = path;
-		else if (kind === 'ytdlp') draft.ytdlpPath = path;
+		if (kind === "ffmpeg") draft.ffmpegPath = path;
+		else if (kind === "ytdlp") draft.ytdlpPath = path;
 		else draft.browserPath = path;
 	}
 </script>
@@ -135,13 +135,13 @@
 	okText: string,
 	value: string,
 	onChange: (v: string) => void,
-	kind: 'ffmpeg' | 'ytdlp' | 'browser',
+	kind: "ffmpeg" | "ytdlp" | "browser",
 )}
 	<Field.Field>
 		<div class="flex items-center justify-between gap-3">
 			<Field.FieldLabel for={id} class="shrink-0">{label}</Field.FieldLabel>
-			<Badge variant={ok ? 'secondary' : 'destructive'} class="max-w-3/5 truncate tabular-nums">
-				{ok ? okText : 'Missing'}
+			<Badge variant={ok ? "secondary" : "destructive"} class="max-w-3/5 truncate tabular-nums">
+				{ok ? okText : "Missing"}
 			</Badge>
 		</div>
 		<InputGroup.Root>
@@ -155,7 +155,7 @@
 				{#if value.trim()}
 					<InputGroup.Button
 						size="icon-xs"
-						onclick={() => onChange('')}
+						onclick={() => onChange("")}
 						aria-label="Reset {label} path"
 					>
 						<XIcon />
@@ -232,7 +232,7 @@
 					sign-in and link extraction.
 				</Alert.Description>
 				<Alert.Action>
-					<Button size="sm" variant="outline" onclick={() => void openDownloadPage('browser')}>
+					<Button size="sm" variant="outline" onclick={() => void openDownloadPage("browser")}>
 						<ExternalLinkIcon data-icon="inline-start" />
 						Download
 					</Button>
@@ -270,7 +270,7 @@
 					{#if draft.ytdlpTmpOut.trim()}
 						<InputGroup.Button
 							size="icon-xs"
-							onclick={() => (draft.ytdlpTmpOut = '')}
+							onclick={() => (draft.ytdlpTmpOut = "")}
 							aria-label="Reset temp folder"
 						>
 							<XIcon />
@@ -310,9 +310,9 @@
 
 		{#if usesFragments}
 			{@render connectionField(
-				'ytdlp-n-label',
-				'Fragment connections',
-				'Auto starts at 16 and adjusts on server throttles',
+				"ytdlp-n-label",
+				"Fragment connections",
+				"Auto starts at 16 and adjusts on server throttles",
 				draft.ytdlpN,
 				(n) => (draft.ytdlpN = n),
 			)}
@@ -346,7 +346,7 @@
 			</Field.Field>
 		{/if}
 
-		{#if draft.downloader === 'ffmpeg'}
+		{#if draft.downloader === "ffmpeg"}
 			<Alert.Root>
 				<InfoIcon />
 				<Alert.Description>
@@ -361,36 +361,36 @@
 	<Field.FieldGroup class="gap-4">
 		<h4 class="text-muted-foreground text-xs font-medium">Binaries</h4>
 		{@render toolField(
-			'ffmpeg-bin',
-			'FFmpeg',
-			'System PATH',
+			"ffmpeg-bin",
+			"FFmpeg",
+			"System PATH",
 			deps.ffmpegOk,
-			'Ready',
+			"Ready",
 			draft.ffmpegPath,
 			(v) => (draft.ffmpegPath = v),
-			'ffmpeg',
+			"ffmpeg",
 		)}
 
 		{@render toolField(
-			'ytdlp-bin',
-			'yt-dlp',
-			'System PATH',
+			"ytdlp-bin",
+			"yt-dlp",
+			"System PATH",
 			deps.ytdlpOk,
-			deps.ytdlpVersion || 'Ready',
+			deps.ytdlpVersion || "Ready",
 			draft.ytdlpPath,
 			(v) => (draft.ytdlpPath = v),
-			'ytdlp',
+			"ytdlp",
 		)}
 
 		{@render toolField(
-			'browser-bin',
-			'Browser',
-			'Auto-detect Chrome, Chromium, or Edge',
+			"browser-bin",
+			"Browser",
+			"Auto-detect Chrome, Chromium, or Edge",
 			deps.browserOk,
-			deps.browserVersion || 'Ready',
+			deps.browserVersion || "Ready",
 			draft.browserPath,
 			(v) => (draft.browserPath = v),
-			'browser',
+			"browser",
 		)}
 	</Field.FieldGroup>
 </div>

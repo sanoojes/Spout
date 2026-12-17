@@ -1,9 +1,9 @@
-import { clearLogs, saveLogsToFile, subscribeLogs } from '$lib/api/tauri';
-import type { LogEntry } from '$lib/types';
+import { clearLogs, saveLogsToFile, subscribeLogs } from "$lib/api/tauri";
+import type { LogEntry } from "$lib/types";
 
 const MAX_UI_LOGS = 1000;
 
-export type LogLevelKey = 'INFO' | 'WARN' | 'ERROR';
+export type LogLevelKey = "INFO" | "WARN" | "ERROR";
 
 export function formatLogLine(entry: LogEntry): string {
 	return `[${entry.timestamp}] [${entry.level}] ${entry.message}`;
@@ -11,7 +11,7 @@ export function formatLogLine(entry: LogEntry): string {
 
 export class LogsState {
 	entries = $state.raw<LogEntry[]>([]);
-	filter = $state('');
+	filter = $state("");
 	levelFilters = $state<LogLevelKey[]>([]);
 	private subscribed = false;
 	private channelUnsubscribe: (() => void) | null = null;
@@ -21,8 +21,8 @@ export class LogsState {
 		let warn = 0;
 		let error = 0;
 		for (const e of this.entries) {
-			if (e.level === 'ERROR') error += 1;
-			else if (e.level === 'WARN') warn += 1;
+			if (e.level === "ERROR") error += 1;
+			else if (e.level === "WARN") warn += 1;
 			else info += 1;
 		}
 		return { all: this.entries.length, info, warn, error };
@@ -39,7 +39,7 @@ export class LogsState {
 	});
 
 	formatFiltered(): string {
-		return this.filtered.map(formatLogLine).join('\n');
+		return this.filtered.map(formatLogLine).join("\n");
 	}
 
 	async init(): Promise<void> {
@@ -78,7 +78,7 @@ export class LogsState {
 
 	clear(): void {
 		this.entries = [];
-		this.filter = '';
+		this.filter = "";
 		this.levelFilters = [];
 	}
 }

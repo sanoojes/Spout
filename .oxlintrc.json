@@ -9,11 +9,13 @@
 		"builtin": true
 	},
 	"ignorePatterns": [
+		".claude",
+		".agents",
 		"node_modules",
 		"build",
 		"dist",
 		".svelte-kit",
-		"src-tauri/target",
+		"src-tauri",
 		"src/lib/components/ui",
 		"docs/.next",
 		"docs/out",

@@ -1,60 +1,60 @@
-import Link from 'fumadocs-core/link';
-import { docLinks, releasesUrl } from '@/lib/shared';
+import Link from "fumadocs-core/link";
+import { docLinks, releasesUrl } from "@/lib/shared";
 
 const workflowSteps = [
   {
-    step: '01',
-    title: 'Local Auth',
-    description: 'Chromium SSO and MFA saved locally.',
+    step: "01",
+    title: "Local Auth",
+    description: "Chromium SSO and MFA saved locally.",
   },
   {
-    step: '02',
-    title: 'Extraction',
-    description: 'HTTP/2 DASH, yt-dlp, FFmpeg, transcripts, and PDFs.',
+    step: "02",
+    title: "Extraction",
+    description: "HTTP/2 DASH, yt-dlp, FFmpeg, transcripts, and PDFs.",
   },
   {
-    step: '03',
-    title: 'Queue & Tray',
-    description: 'Batches, folder imports, and background tray runs.',
+    step: "03",
+    title: "Queue & Tray",
+    description: "Batches, folder imports, and background tray runs.",
   },
 ] as const;
 
 const queuePreview = [
   {
-    name: 'CS240 Lecture 09',
-    format: 'MP4',
-    url: 'contoso.sharepoint.com/…/Lecture_09',
-    status: 'Downloading',
-    dotClass: 'bg-fd-primary',
+    name: "CS240 Lecture 09",
+    format: "MP4",
+    url: "contoso.sharepoint.com/…/Lecture_09",
+    status: "Downloading",
+    dotClass: "bg-fd-primary",
     progress: 68,
-    detail: '14.2 MB/s · +VTT',
+    detail: "14.2 MB/s · +VTT",
   },
   {
-    name: 'Week 04 Reading',
-    format: 'PDF',
-    url: 'contoso.sharepoint.com/…/Week_04.pdf',
-    status: 'Queued',
-    dotClass: 'bg-fd-primary/45',
+    name: "Week 04 Reading",
+    format: "PDF",
+    url: "contoso.sharepoint.com/…/Week_04.pdf",
+    status: "Queued",
+    dotClass: "bg-fd-primary/45",
     progress: 0,
-    detail: 'Up next (#1)',
+    detail: "Up next (#1)",
   },
   {
-    name: 'Lab 02 Recording',
-    format: 'MP4',
-    url: 'contoso.sharepoint.com/…/Lab_02',
-    status: 'Done',
-    dotClass: 'bg-emerald-600 dark:bg-emerald-400',
+    name: "Lab 02 Recording",
+    format: "MP4",
+    url: "contoso.sharepoint.com/…/Lab_02",
+    status: "Done",
+    dotClass: "bg-emerald-600 dark:bg-emerald-400",
     progress: 100,
-    detail: 'Captions embedded',
+    detail: "Captions embedded",
   },
   {
-    name: 'Seminar Transcript',
-    format: 'VTT',
-    url: 'contoso.sharepoint.com/…/Seminar.vtt',
-    status: 'Done',
-    dotClass: 'bg-emerald-600 dark:bg-emerald-400',
+    name: "Seminar Transcript",
+    format: "VTT",
+    url: "contoso.sharepoint.com/…/Seminar.vtt",
+    status: "Done",
+    dotClass: "bg-emerald-600 dark:bg-emerald-400",
     progress: 100,
-    detail: 'Saved',
+    detail: "Saved",
   },
 ] as const;
 
@@ -107,10 +107,10 @@ export function HomePage() {
               href={releasesUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-fd-foreground underline decoration-fd-border underline-offset-4 transition-colors hover:decoration-fd-primary"
+              className="text-fd-foreground decoration-fd-border hover:decoration-fd-primary underline underline-offset-4 transition-colors"
             >
               Releases
-            </a>{' '}
+            </a>{" "}
             · Linux · Windows · macOS (source)
           </p>
         </div>
@@ -178,7 +178,7 @@ export function HomePage() {
                           strokeWidth="1.5"
                           strokeLinecap="round"
                           strokeLinejoin="round"
-                          className="text-emerald-600 dark:text-emerald-400 size-3.5 shrink-0"
+                          className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
                         >
                           <path d="M3.5 8.5 6.5 11.5 12.5 5" />
                         </svg>

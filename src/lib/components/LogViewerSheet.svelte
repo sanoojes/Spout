@@ -1,27 +1,27 @@
 <script lang="ts">
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import EraserIcon from '@lucide/svelte/icons/eraser';
-	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
-	import SaveIcon from '@lucide/svelte/icons/save';
-	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
-	import SearchIcon from '@lucide/svelte/icons/search';
-	import XIcon from '@lucide/svelte/icons/x';
-	import type { Component } from 'svelte';
-	import { toast } from 'svelte-sonner';
-	import { copyToClipboard } from '$lib/api/tauri';
-	import LogRow from '$lib/components/LogRow.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import * as Empty from '$lib/components/ui/empty';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import { ScrollArea } from '$lib/components/ui/scroll-area';
-	import * as Sheet from '$lib/components/ui/sheet';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import type { LogLevelKey, LogsState } from '$lib/state/logs.svelte';
-	import { formatError } from '$lib/utils';
+	import CheckIcon from "@lucide/svelte/icons/check";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import CopyIcon from "@lucide/svelte/icons/copy";
+	import EraserIcon from "@lucide/svelte/icons/eraser";
+	import ListFilterIcon from "@lucide/svelte/icons/list-filter";
+	import SaveIcon from "@lucide/svelte/icons/save";
+	import ScrollTextIcon from "@lucide/svelte/icons/scroll-text";
+	import SearchIcon from "@lucide/svelte/icons/search";
+	import XIcon from "@lucide/svelte/icons/x";
+	import type { Component } from "svelte";
+	import { toast } from "svelte-sonner";
+	import { copyToClipboard } from "$lib/api/tauri";
+	import LogRow from "$lib/components/LogRow.svelte";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+	import * as Empty from "$lib/components/ui/empty";
+	import * as InputGroup from "$lib/components/ui/input-group";
+	import { ScrollArea } from "$lib/components/ui/scroll-area";
+	import * as Sheet from "$lib/components/ui/sheet";
+	import * as Tooltip from "$lib/components/ui/tooltip";
+	import type { LogLevelKey, LogsState } from "$lib/state/logs.svelte";
+	import { formatError } from "$lib/utils";
 
 	interface Props {
 		open: boolean;
@@ -32,11 +32,11 @@
 		key: LogLevelKey;
 		label: string;
 		dotClass: string;
-		count: (counts: LogsState['counts']) => number;
+		count: (counts: LogsState["counts"]) => number;
 	}[] = [
-		{ key: 'INFO', label: 'Info', dotClass: 'bg-signal', count: (c) => c.info },
-		{ key: 'WARN', label: 'Warn', dotClass: 'bg-warning', count: (c) => c.warn },
-		{ key: 'ERROR', label: 'Error', dotClass: 'bg-destructive', count: (c) => c.error },
+		{ key: "INFO", label: "Info", dotClass: "bg-signal", count: (c) => c.info },
+		{ key: "WARN", label: "Warn", dotClass: "bg-warning", count: (c) => c.warn },
+		{ key: "ERROR", label: "Error", dotClass: "bg-destructive", count: (c) => c.error },
 	];
 
 	let { open = $bindable(), logsState }: Props = $props();
@@ -65,7 +65,7 @@
 	}
 
 	function resetFilters() {
-		logsState.filter = '';
+		logsState.filter = "";
 		logsState.levelFilters = [];
 		searchOpen = false;
 	}
@@ -77,7 +77,7 @@
 			await copyToClipboard(text);
 			copiedAll = true;
 			toast.success(
-				`Copied ${logsState.filtered.length} log line${logsState.filtered.length === 1 ? '' : 's'}`,
+				`Copied ${logsState.filtered.length} log line${logsState.filtered.length === 1 ? "" : "s"}`,
 			);
 			setTimeout(() => {
 				copiedAll = false;
@@ -93,7 +93,7 @@
 		try {
 			const savedPath = await logsState.saveFiltered();
 			if (savedPath) {
-				toast.success('Logs saved');
+				toast.success("Logs saved");
 			}
 		} catch (err) {
 			toast.error(`Save failed: ${formatError(err)}`);
@@ -107,7 +107,7 @@
 		clearing = true;
 		try {
 			await logsState.clearAll();
-			toast.success('Logs cleared');
+			toast.success("Logs cleared");
 		} catch (err) {
 			toast.error(`Clear failed: ${formatError(err)}`);
 		} finally {
@@ -130,7 +130,7 @@
 					{...props}
 					variant="outline"
 					size="icon-sm"
-					class={destructive ? 'text-destructive hover:text-destructive sm:hidden' : 'sm:hidden'}
+					class={destructive ? "text-destructive hover:text-destructive sm:hidden" : "sm:hidden"}
 					{disabled}
 					{onclick}
 					aria-label={label}
@@ -145,8 +145,8 @@
 		size="sm"
 		variant="outline"
 		class={destructive
-			? 'text-destructive hover:text-destructive hidden sm:inline-flex'
-			: 'hidden sm:inline-flex'}
+			? "text-destructive hover:text-destructive hidden sm:inline-flex"
+			: "hidden sm:inline-flex"}
 		{disabled}
 		{onclick}
 	>
@@ -168,7 +168,7 @@
 				</Badge>
 				{#if logsState.counts.error > 0}
 					<Badge variant="destructive" class="tabular-nums">
-						{logsState.counts.error} error{logsState.counts.error === 1 ? '' : 's'}
+						{logsState.counts.error} error{logsState.counts.error === 1 ? "" : "s"}
 					</Badge>
 				{/if}
 			</div>
@@ -191,8 +191,8 @@
 								if (!logsState.filter) searchOpen = false;
 							}}
 							onkeydown={(e) => {
-								if (e.key === 'Escape') {
-									logsState.filter = '';
+								if (e.key === "Escape") {
+									logsState.filter = "";
 									searchOpen = false;
 								}
 							}}
@@ -202,7 +202,7 @@
 								<InputGroup.Button
 									size="icon-xs"
 									onclick={() => {
-										logsState.filter = '';
+										logsState.filter = "";
 										searchOpen = false;
 									}}
 									aria-label="Clear search"
@@ -281,19 +281,19 @@
 				<div class="ml-auto flex items-center gap-1.5">
 					{@render actionButton(
 						copiedAll ? CheckIcon : CopyIcon,
-						copiedAll ? 'Copied' : 'Copy',
+						copiedAll ? "Copied" : "Copy",
 						copyAllLogs,
 						logsState.filtered.length === 0,
 					)}
 					{@render actionButton(
 						SaveIcon,
-						'Save',
+						"Save",
 						saveAllLogs,
 						logsState.filtered.length === 0 || saving,
 					)}
 					{@render actionButton(
 						EraserIcon,
-						'Clear',
+						"Clear",
 						clearAllLogs,
 						logsState.entries.length === 0 || clearing,
 						true,
@@ -308,11 +308,11 @@
 							<Empty.Media variant="icon">
 								<ScrollTextIcon />
 							</Empty.Media>
-							<Empty.Title>{hasActiveFilters ? 'No matching logs' : 'No logs'}</Empty.Title>
+							<Empty.Title>{hasActiveFilters ? "No matching logs" : "No logs"}</Empty.Title>
 							<Empty.Description>
 								{hasActiveFilters
-									? 'Adjust the search or level filter to view entries'
-									: 'Activity appears here during downloads'}
+									? "Adjust the search or level filter to view entries"
+									: "Activity appears here during downloads"}
 							</Empty.Description>
 						</Empty.Header>
 						{#if hasActiveFilters}

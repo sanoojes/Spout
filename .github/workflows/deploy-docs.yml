@@ -5,11 +5,11 @@ on:
     branches:
       - main
     paths:
-      - 'docs/**'
-      - 'bun.lock'
-      - 'package.json'
-      - 'turbo.json'
-      - '.github/workflows/deploy-docs.yml'
+      - "docs/**"
+      - "bun.lock"
+      - "package.json"
+      - "turbo.json"
+      - ".github/workflows/deploy-docs.yml"
   workflow_dispatch:
 
 permissions: {}

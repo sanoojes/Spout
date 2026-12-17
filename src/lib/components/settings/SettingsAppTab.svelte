@@ -1,19 +1,19 @@
 <script lang="ts">
-	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import MonitorIcon from '@lucide/svelte/icons/monitor';
-	import MoonIcon from '@lucide/svelte/icons/moon';
-	import SunIcon from '@lucide/svelte/icons/sun';
-	import Trash2Icon from '@lucide/svelte/icons/trash-2';
-	import { setMode, userPrefersMode } from 'mode-watcher';
+	import LogOutIcon from "@lucide/svelte/icons/log-out";
+	import MonitorIcon from "@lucide/svelte/icons/monitor";
+	import MoonIcon from "@lucide/svelte/icons/moon";
+	import SunIcon from "@lucide/svelte/icons/sun";
+	import Trash2Icon from "@lucide/svelte/icons/trash-2";
+	import { setMode, userPrefersMode } from "mode-watcher";
 	import SettingsDropdown, {
 		type DropdownOption,
-	} from '$lib/components/settings/SettingsDropdown.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
-	import * as Field from '$lib/components/ui/field';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { Switch } from '$lib/components/ui/switch';
-	import type { AppSettings, CloseWhileDownloading, QueueLinkDisplay } from '$lib/types';
+	} from "$lib/components/settings/SettingsDropdown.svelte";
+	import { Button } from "$lib/components/ui/button";
+	import * as Card from "$lib/components/ui/card";
+	import * as Field from "$lib/components/ui/field";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import { Switch } from "$lib/components/ui/switch";
+	import type { AppSettings, CloseWhileDownloading, QueueLinkDisplay } from "$lib/types";
 
 	interface Props {
 		draft: AppSettings;
@@ -34,21 +34,21 @@
 	}: Props = $props();
 
 	const THEME_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'dark', label: 'Dark', icon: MoonIcon },
-		{ value: 'light', label: 'Light', icon: SunIcon },
-		{ value: 'system', label: 'System', icon: MonitorIcon },
+		{ value: "dark", label: "Dark", icon: MoonIcon },
+		{ value: "light", label: "Light", icon: SunIcon },
+		{ value: "system", label: "System", icon: MonitorIcon },
 	];
 
 	const LINK_DISPLAY_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'show', label: 'Show' },
-		{ value: 'redact', label: 'Redact' },
-		{ value: 'hide', label: 'Hide' },
+		{ value: "show", label: "Show" },
+		{ value: "redact", label: "Redact" },
+		{ value: "hide", label: "Hide" },
 	];
 
 	const CLOSE_ACTIVE_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'ask', label: 'Ask every time' },
-		{ value: 'tray', label: 'Move to tray' },
-		{ value: 'quit', label: 'Stop all & quit' },
+		{ value: "ask", label: "Ask every time" },
+		{ value: "tray", label: "Move to tray" },
+		{ value: "quit", label: "Stop all & quit" },
 	];
 </script>
 
@@ -66,7 +66,7 @@
 				value={userPrefersMode.current}
 				options={THEME_OPTIONS}
 				onChange={(v) => {
-					if (v === 'dark' || v === 'light' || v === 'system') {
+					if (v === "dark" || v === "light" || v === "system") {
 						setMode(v);
 					}
 				}}

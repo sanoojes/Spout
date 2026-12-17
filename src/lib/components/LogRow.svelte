@@ -1,12 +1,12 @@
 <script lang="ts">
-	import CheckIcon from '@lucide/svelte/icons/check';
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import { toast } from 'svelte-sonner';
-	import { copyToClipboard } from '$lib/api/tauri';
-	import { Button } from '$lib/components/ui/button';
-	import { formatLogLine } from '$lib/state/logs.svelte';
-	import { cn, formatError } from '$lib/utils';
-	import type { LogEntry } from '$lib/types';
+	import CheckIcon from "@lucide/svelte/icons/check";
+	import CopyIcon from "@lucide/svelte/icons/copy";
+	import { toast } from "svelte-sonner";
+	import { copyToClipboard } from "$lib/api/tauri";
+	import { Button } from "$lib/components/ui/button";
+	import { formatLogLine } from "$lib/state/logs.svelte";
+	import { cn, formatError } from "$lib/utils";
+	import type { LogEntry } from "$lib/types";
 
 	interface Props {
 		entry: LogEntry;
@@ -16,18 +16,18 @@
 	let copied = $state(false);
 
 	let levelClass = $derived(
-		entry.level === 'ERROR'
-			? 'text-destructive'
-			: entry.level === 'WARN'
-				? 'text-warning'
-				: 'text-muted-foreground',
+		entry.level === "ERROR"
+			? "text-destructive"
+			: entry.level === "WARN"
+				? "text-warning"
+				: "text-muted-foreground",
 	);
 
 	async function handleCopy() {
 		try {
 			await copyToClipboard(formatLogLine(entry));
 			copied = true;
-			toast.success('Log line copied');
+			toast.success("Log line copied");
 			setTimeout(() => {
 				copied = false;
 			}, 1000);
@@ -43,7 +43,7 @@
 	<span class="text-muted-foreground w-16 shrink-0 tabular-nums">
 		{entry.timestamp}
 	</span>
-	<span class={cn('w-12 shrink-0 font-medium', levelClass)}>
+	<span class={cn("w-12 shrink-0 font-medium", levelClass)}>
 		{entry.level}
 	</span>
 	<span class="min-w-0 flex-1 break-words whitespace-pre-wrap">

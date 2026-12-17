@@ -13,11 +13,11 @@ import {
 	type Row,
 	type SortingState,
 	type Table,
-} from '@tanstack/svelte-table';
-import type { Snippet } from 'svelte';
-import type { VideoItem } from '$lib/types';
+} from "@tanstack/svelte-table";
+import type { Snippet } from "svelte";
+import type { VideoItem } from "$lib/types";
 
-export type StatusFilterKey = 'active' | 'queued' | 'pending' | 'done' | 'failed';
+export type StatusFilterKey = "active" | "queued" | "pending" | "done" | "failed";
 
 export interface StatusCounts {
 	all: number;
@@ -32,19 +32,19 @@ const statusGroupFilterFn = constructFilterFn({
 	filter: (rowValue, filterValue) => {
 		const selected = Array.isArray(filterValue) ? (filterValue as StatusFilterKey[]) : [];
 		if (selected.length === 0) return true;
-		const status = String(rowValue ?? '');
+		const status = String(rowValue ?? "");
 		return selected.some((key) => {
 			switch (key) {
-				case 'active':
-					return status === 'downloading' || status === 'extracting';
-				case 'queued':
-					return status === 'queued';
-				case 'pending':
-					return status === 'idle' || status === 'stopped';
-				case 'done':
-					return status === 'completed';
-				case 'failed':
-					return status === 'failed';
+				case "active":
+					return status === "downloading" || status === "extracting";
+				case "queued":
+					return status === "queued";
+				case "pending":
+					return status === "idle" || status === "stopped";
+				case "done":
+					return status === "completed";
+				case "failed":
+					return status === "failed";
 			}
 		});
 	},
@@ -62,9 +62,9 @@ export const queueFeatures = tableFeatures({
 	},
 });
 
-const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-const STATUS_RANK: Record<VideoItem['status'], number> = {
+const STATUS_RANK: Record<VideoItem["status"], number> = {
 	downloading: 0,
 	extracting: 1,
 	queued: 2,
@@ -76,14 +76,14 @@ const STATUS_RANK: Record<VideoItem['status'], number> = {
 
 function compareByColumn(a: VideoItem, b: VideoItem, colId: string): number {
 	switch (colId) {
-		case 'name': {
-			const aName = `${a.customTitle || a.title || ''}\n${a.url}`;
-			const bName = `${b.customTitle || b.title || ''}\n${b.url}`;
+		case "name": {
+			const aName = `${a.customTitle || a.title || ""}\n${a.url}`;
+			const bName = `${b.customTitle || b.title || ""}\n${b.url}`;
 			return nameCollator.compare(aName, bName);
 		}
-		case 'status':
+		case "status":
 			return STATUS_RANK[a.status] - STATUS_RANK[b.status];
-		case 'progress':
+		case "progress":
 			return a.progress - b.progress;
 		default:
 			return 0;
@@ -124,29 +124,29 @@ interface QueueColumnSnippets {
 export function createQueueColumns(snippets: QueueColumnSnippets) {
 	return columnHelper.columns([
 		columnHelper.display({
-			id: 'select',
+			id: "select",
 			header: ({ table }) => renderSnippet(snippets.selectAllHeader, table),
 			cell: ({ row }) => renderSnippet(snippets.selectCell, row),
 		}),
-		columnHelper.accessor((row) => `${row.customTitle || row.title || ''}\n${row.url}`, {
-			id: 'name',
-			header: (ctx) => renderSnippet(snippets.sortableHeader, { label: 'File', header: ctx }),
+		columnHelper.accessor((row) => `${row.customTitle || row.title || ""}\n${row.url}`, {
+			id: "name",
+			header: (ctx) => renderSnippet(snippets.sortableHeader, { label: "File", header: ctx }),
 			cell: ({ row }) => renderSnippet(snippets.nameCell, row.original),
 		}),
-		columnHelper.accessor('status', {
-			id: 'status',
-			filterFn: 'statusGroup',
-			header: (ctx) => renderSnippet(snippets.sortableHeader, { label: 'Status', header: ctx }),
+		columnHelper.accessor("status", {
+			id: "status",
+			filterFn: "statusGroup",
+			header: (ctx) => renderSnippet(snippets.sortableHeader, { label: "Status", header: ctx }),
 			cell: ({ row }) => renderSnippet(snippets.statusCell, row.original),
 		}),
-		columnHelper.accessor('progress', {
-			id: 'progress',
-			header: (ctx) => renderSnippet(snippets.sortableHeader, { label: 'Progress', header: ctx }),
+		columnHelper.accessor("progress", {
+			id: "progress",
+			header: (ctx) => renderSnippet(snippets.sortableHeader, { label: "Progress", header: ctx }),
 			cell: ({ row }) => renderSnippet(snippets.progressCell, row.original),
 		}),
 		columnHelper.display({
-			id: 'actions',
-			header: '',
+			id: "actions",
+			header: "",
 			cell: ({ row }) => renderSnippet(snippets.actionsCell, row.original),
 		}),
 	]);

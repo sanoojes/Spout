@@ -1,11 +1,11 @@
 <script lang="ts">
 	import SettingsDropdown, {
 		type DropdownOption,
-	} from '$lib/components/settings/SettingsDropdown.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Field from '$lib/components/ui/field';
-	import { Switch } from '$lib/components/ui/switch';
-	import type { AccessDeniedMode, AppSettings } from '$lib/types';
+	} from "$lib/components/settings/SettingsDropdown.svelte";
+	import { Button } from "$lib/components/ui/button";
+	import * as Field from "$lib/components/ui/field";
+	import { Switch } from "$lib/components/ui/switch";
+	import type { AccessDeniedMode, AppSettings } from "$lib/types";
 
 	interface Props {
 		draft: AppSettings;
@@ -16,9 +16,9 @@
 	let { draft = $bindable(), accessDeniedCount, onClearAccessDenied }: Props = $props();
 
 	const ACCESS_DENIED_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'ask', label: 'Ask on retry' },
-		{ value: 'retry', label: 'Always retry' },
-		{ value: 'skip', label: 'Always skip' },
+		{ value: "ask", label: "Ask on retry" },
+		{ value: "retry", label: "Always retry" },
+		{ value: "skip", label: "Always skip" },
 	];
 </script>
 
@@ -46,7 +46,7 @@
 				<Field.FieldLabel>Denied link cache</Field.FieldLabel>
 				<Field.FieldDescription>
 					<span class="tabular-nums">{accessDeniedCount}</span>
-					{accessDeniedCount === 1 ? ' link' : ' links'} remembered and skipped until retried or cleared
+					{accessDeniedCount === 1 ? " link" : " links"} remembered and skipped until retried or cleared
 				</Field.FieldDescription>
 			</Field.FieldContent>
 			<Button

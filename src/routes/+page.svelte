@@ -1,7 +1,7 @@
 <script lang="ts">
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import { onMount } from 'svelte';
-	import { toast } from 'svelte-sonner';
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+	import { onMount } from "svelte";
+	import { toast } from "svelte-sonner";
 	import {
 		confirmAppExit,
 		focusBrowserWindow,
@@ -9,24 +9,24 @@
 		showMainWindow,
 		subscribeAppCloseRequested,
 		subscribeTrayActions,
-	} from '$lib/api/tauri';
-	import AccessDeniedDialog from '$lib/components/AccessDeniedDialog.svelte';
-	import AddUrlsDialog from '$lib/components/AddUrlsDialog.svelte';
-	import CloseConfirmDialog from '$lib/components/CloseConfirmDialog.svelte';
-	import FileConflictDialog from '$lib/components/FileConflictDialog.svelte';
-	import FolderImportDialog from '$lib/components/FolderImportDialog.svelte';
-	import HeaderBar from '$lib/components/HeaderBar.svelte';
-	import LogViewerSheet from '$lib/components/LogViewerSheet.svelte';
-	import QueueFloatingProgress from '$lib/components/QueueFloatingProgress.svelte';
-	import QueueList from '$lib/components/QueueList.svelte';
-	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
-	import * as Alert from '$lib/components/ui/alert';
-	import { Button } from '$lib/components/ui/button';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { LogsState } from '$lib/state/logs.svelte';
-	import { QueueState } from '$lib/state/queue.svelte';
-	import { SettingsState } from '$lib/state/settings.svelte';
-	import type { AppSettings } from '$lib/types';
+	} from "$lib/api/tauri";
+	import AccessDeniedDialog from "$lib/components/AccessDeniedDialog.svelte";
+	import AddUrlsDialog from "$lib/components/AddUrlsDialog.svelte";
+	import CloseConfirmDialog from "$lib/components/CloseConfirmDialog.svelte";
+	import FileConflictDialog from "$lib/components/FileConflictDialog.svelte";
+	import FolderImportDialog from "$lib/components/FolderImportDialog.svelte";
+	import HeaderBar from "$lib/components/HeaderBar.svelte";
+	import LogViewerSheet from "$lib/components/LogViewerSheet.svelte";
+	import QueueFloatingProgress from "$lib/components/QueueFloatingProgress.svelte";
+	import QueueList from "$lib/components/QueueList.svelte";
+	import SettingsDialog from "$lib/components/SettingsDialog.svelte";
+	import * as Alert from "$lib/components/ui/alert";
+	import { Button } from "$lib/components/ui/button";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import { LogsState } from "$lib/state/logs.svelte";
+	import { QueueState } from "$lib/state/queue.svelte";
+	import { SettingsState } from "$lib/state/settings.svelte";
+	import type { AppSettings } from "$lib/types";
 
 	const settingsState = new SettingsState();
 	const queueState = new QueueState(settingsState);
@@ -35,20 +35,20 @@
 	let addUrlsOpen = $state(false);
 	let folderImportOpen = $state(false);
 	let settingsOpen = $state(false);
-	let settingsSection = $state<'downloads' | 'sharepoint' | 'engine' | 'app'>('downloads');
+	let settingsSection = $state<"downloads" | "sharepoint" | "engine" | "app">("downloads");
 	let logsOpen = $state(false);
 	let closeConfirmOpen = $state(false);
 	let stoppingForExit = $state(false);
-	let addUrlText = $state('');
+	let addUrlText = $state("");
 	let settingsDraft = $state<AppSettings>({ ...settingsState.current });
 	let queueListRef = $state<QueueList | undefined>(undefined);
 
 	let missingTools = $derived.by(() => {
 		if (!settingsState.initialized) return [];
 		const missing: string[] = [];
-		if (!settingsState.deps.ffmpegOk) missing.push('ffmpeg');
-		if (!settingsState.deps.ytdlpOk) missing.push('yt-dlp');
-		if (!settingsState.deps.browserOk) missing.push('Chromium');
+		if (!settingsState.deps.ffmpegOk) missing.push("ffmpeg");
+		if (!settingsState.deps.ytdlpOk) missing.push("yt-dlp");
+		if (!settingsState.deps.browserOk) missing.push("Chromium");
 		return missing;
 	});
 
@@ -64,26 +64,26 @@
 				const [trayFn, closeFn] = await Promise.all([
 					subscribeTrayActions((action) => {
 						switch (action) {
-							case 'start-queue':
+							case "start-queue":
 								void queueState.startQueue().then(() => {
 									if (queueState.accessDeniedPrompt || !queueState.isRunning) {
 										void showMainWindow().catch(() => {});
 									}
 								});
 								break;
-							case 'stop-all':
+							case "stop-all":
 								void queueState.stopAll();
 								break;
-							case 'add-urls':
+							case "add-urls":
 								addUrlsOpen = true;
 								break;
-							case 'import-folder':
+							case "import-folder":
 								folderImportOpen = true;
 								break;
-							case 'logs':
+							case "logs":
 								logsOpen = true;
 								break;
-							case 'settings':
+							case "settings":
 								openSettings();
 								break;
 						}
@@ -113,15 +113,15 @@
 		};
 	});
 
-	function openSettings(section: 'downloads' | 'sharepoint' | 'engine' | 'app' = 'downloads') {
+	function openSettings(section: "downloads" | "sharepoint" | "engine" | "app" = "downloads") {
 		settingsDraft = { ...settingsState.current };
 		settingsSection = section;
 		settingsOpen = true;
 	}
 
 	async function cycleQueueLinkDisplay() {
-		const order = ['show', 'redact', 'hide'] as const;
-		const current = settingsState.current.queueLinkDisplay ?? 'show';
+		const order = ["show", "redact", "hide"] as const;
+		const current = settingsState.current.queueLinkDisplay ?? "show";
 		const next = order[(order.indexOf(current) + 1) % order.length];
 		try {
 			await settingsState.save({ ...settingsState.current, queueLinkDisplay: next });
@@ -140,11 +140,11 @@
 
 	function handleFolderImported(urls: string[]) {
 		const trimmed = addUrlText.trim();
-		if (trimmed.startsWith('[')) {
+		if (trimmed.startsWith("[")) {
 			try {
 				const existing = JSON.parse(trimmed);
 				if (Array.isArray(existing)) {
-					const merged = [...existing, ...urls.map((link) => ({ filename: '', link }))];
+					const merged = [...existing, ...urls.map((link) => ({ filename: "", link }))];
 					addUrlText = JSON.stringify(merged, null, 2);
 					addUrlsOpen = true;
 					return;
@@ -153,8 +153,8 @@
 				// Fall through to line append if existing text is incomplete JSON
 			}
 		}
-		const prefix = addUrlText && !addUrlText.endsWith('\n') ? '\n' : '';
-		addUrlText += `${prefix}${urls.join('\n')}\n`;
+		const prefix = addUrlText && !addUrlText.endsWith("\n") ? "\n" : "";
+		addUrlText += `${prefix}${urls.join("\n")}\n`;
 		addUrlsOpen = true;
 	}
 </script>
@@ -177,25 +177,25 @@
 		<div class="border-b px-4 py-3 sm:px-6">
 			<Alert.Root variant="destructive">
 				<TriangleAlertIcon />
-				<Alert.Title>Missing {missingTools.join(' and ')}</Alert.Title>
+				<Alert.Title>Missing {missingTools.join(" and ")}</Alert.Title>
 				<Alert.Description>Install on PATH or set custom paths in Settings</Alert.Description>
 				<Alert.Action>
-					<Button size="sm" variant="outline" onclick={() => openSettings('engine')}>
+					<Button size="sm" variant="outline" onclick={() => openSettings("engine")}>
 						Settings
 					</Button>
 				</Alert.Action>
 			</Alert.Root>
 		</div>
 	{:else if queueState.signInPending}
-		{@const isSignIn = queueState.attentionDetail.toLowerCase().includes('sign-in')}
+		{@const isSignIn = queueState.attentionDetail.toLowerCase().includes("sign-in")}
 		<div class="border-b px-4 py-3 sm:px-6">
 			<Alert.Root>
 				<Spinner />
-				<Alert.Title>{isSignIn ? 'Sign in required' : 'Browser attention required'}</Alert.Title>
+				<Alert.Title>{isSignIn ? "Sign in required" : "Browser attention required"}</Alert.Title>
 				<Alert.Description>
 					{isSignIn
-						? 'Finish Microsoft sign-in inside the Chromium window'
-						: 'Check the Chromium window to complete verification or sign-in'}
+						? "Finish Microsoft sign-in inside the Chromium window"
+						: "Check the Chromium window to complete verification or sign-in"}
 				</Alert.Description>
 				<Alert.Action>
 					<Button size="sm" variant="outline" onclick={handleFocusBrowser}>Open browser</Button>
@@ -305,12 +305,12 @@
 		onMoveToTray={async (rememberChoice) => {
 			closeConfirmOpen = false;
 			try {
-				if (rememberChoice && settingsState.current.closeWhileDownloading !== 'tray') {
+				if (rememberChoice && settingsState.current.closeWhileDownloading !== "tray") {
 					await settingsState.save({
 						...settingsState.current,
-						closeWhileDownloading: 'tray',
+						closeWhileDownloading: "tray",
 					});
-					toast.info('Saved — change anytime in Settings → App');
+					toast.info("Saved — change anytime in Settings → App");
 				}
 				await hideToTray();
 			} catch (err) {
@@ -320,10 +320,10 @@
 		onStopAndQuit={async (rememberChoice) => {
 			stoppingForExit = true;
 			try {
-				if (rememberChoice && settingsState.current.closeWhileDownloading !== 'quit') {
+				if (rememberChoice && settingsState.current.closeWhileDownloading !== "quit") {
 					await settingsState.save({
 						...settingsState.current,
-						closeWhileDownloading: 'quit',
+						closeWhileDownloading: "quit",
 					});
 				}
 				await queueState.stopAll();

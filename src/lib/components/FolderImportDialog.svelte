@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
-	import { focusBrowserWindow, importFolderUrls } from '$lib/api/tauri';
-	import * as Alert from '$lib/components/ui/alert';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Dialog from '$lib/components/ui/dialog';
-	import * as Field from '$lib/components/ui/field';
-	import * as Select from '$lib/components/ui/select';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { Switch } from '$lib/components/ui/switch';
-	import { Textarea } from '$lib/components/ui/textarea';
-	import { isValidSharePointUrl } from '$lib/state/queue-input';
+	import { toast } from "svelte-sonner";
+	import { focusBrowserWindow, importFolderUrls } from "$lib/api/tauri";
+	import * as Alert from "$lib/components/ui/alert";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import * as Field from "$lib/components/ui/field";
+	import * as Select from "$lib/components/ui/select";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import { Switch } from "$lib/components/ui/switch";
+	import { Textarea } from "$lib/components/ui/textarea";
+	import { isValidSharePointUrl } from "$lib/state/queue-input";
 
 	interface Props {
 		open: boolean;
@@ -20,27 +20,27 @@
 
 	let { open = $bindable(), keepAuthWindowOpen, onImported }: Props = $props();
 
-	let folderText = $state('');
+	let folderText = $state("");
 	let recursive = $state(false);
-	let sortValue = $state('0');
+	let sortValue = $state("0");
 	let busy = $state(false);
-	let statusText = $state('');
+	let statusText = $state("");
 
 	const sortLabels: Record<string, string> = {
-		'0': 'Default order',
-		'1': 'Date created',
-		'2': 'Last modified',
-		'3': 'Name (A-Z)',
+		"0": "Default order",
+		"1": "Date created",
+		"2": "Last modified",
+		"3": "Name (A-Z)",
 	};
 
-	let lineCount = $derived(folderText.split(/\r?\n/).filter((l) => l.trim() !== '').length);
+	let lineCount = $derived(folderText.split(/\r?\n/).filter((l) => l.trim() !== "").length);
 
 	let attentionNeeded = $derived.by(() => {
 		const lower = statusText.toLowerCase();
 		return (
-			lower.includes('sign-in') ||
-			lower.includes('verification') ||
-			lower.includes('attention needed')
+			lower.includes("sign-in") ||
+			lower.includes("verification") ||
+			lower.includes("attention needed")
 		);
 	});
 
@@ -68,12 +68,12 @@
 		}
 
 		if (valid.length === 0) {
-			toast.error('No valid folder links found');
+			toast.error("No valid folder links found");
 			return;
 		}
 
 		busy = true;
-		statusText = 'Starting Chromium';
+		statusText = "Starting Chromium";
 		try {
 			const urls = await importFolderUrls(
 				valid,
@@ -85,23 +85,23 @@
 				},
 			);
 			if (urls.length === 0) {
-				toast.info('No videos found');
+				toast.info("No videos found");
 				return;
 			}
 			onImported(urls);
 			if (invalid.length > 0) {
-				folderText = invalid.join('\n');
+				folderText = invalid.join("\n");
 				toast.warning(`Found ${urls.length}; skipped ${invalid.length} invalid`);
 			} else {
-				folderText = '';
+				folderText = "";
 				open = false;
-				toast.success(`Found ${urls.length} video${urls.length === 1 ? '' : 's'}`);
+				toast.success(`Found ${urls.length} video${urls.length === 1 ? "" : "s"}`);
 			}
 		} catch (err) {
 			toast.error(`Import failed: ${String(err)}`);
 		} finally {
 			busy = false;
-			statusText = '';
+			statusText = "";
 		}
 	}
 </script>
@@ -163,11 +163,11 @@
 		<Dialog.Footer class="shrink-0 sm:items-center sm:justify-between">
 			<Badge variant="secondary" class="w-fit tabular-nums">
 				{lineCount}
-				{lineCount === 1 ? 'folder' : 'folders'}
+				{lineCount === 1 ? "folder" : "folders"}
 			</Badge>
 
 			<div class="flex flex-col-reverse gap-2 sm:flex-row">
-				<Button variant="ghost" disabled={busy} onclick={() => (folderText = '')}>Clear</Button>
+				<Button variant="ghost" disabled={busy} onclick={() => (folderText = "")}>Clear</Button>
 				<Button disabled={busy || lineCount === 0} onclick={handleImport}>
 					{#if busy}
 						<Spinner data-icon="inline-start" />

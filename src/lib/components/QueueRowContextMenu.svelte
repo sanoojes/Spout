@@ -1,30 +1,30 @@
 <script lang="ts">
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import FileVideoIcon from '@lucide/svelte/icons/file-video';
-	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
-	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
-	import SquareIcon from '@lucide/svelte/icons/square';
-	import Trash2Icon from '@lucide/svelte/icons/trash-2';
-	import type { Snippet } from 'svelte';
+	import CopyIcon from "@lucide/svelte/icons/copy";
+	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+	import FileVideoIcon from "@lucide/svelte/icons/file-video";
+	import PencilIcon from "@lucide/svelte/icons/pencil";
+	import PlayIcon from "@lucide/svelte/icons/play";
+	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
+	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
+	import SkipForwardIcon from "@lucide/svelte/icons/skip-forward";
+	import SquareIcon from "@lucide/svelte/icons/square";
+	import Trash2Icon from "@lucide/svelte/icons/trash-2";
+	import type { Snippet } from "svelte";
 	import {
 		copyErrorMessage,
 		copyVideoLink,
 		openVideoFile,
-	} from '$lib/components/queue-row-actions';
-	import * as ContextMenu from '$lib/components/ui/context-menu';
+	} from "$lib/components/queue-row-actions";
+	import * as ContextMenu from "$lib/components/ui/context-menu";
 	import {
 		AUDIO_FORMAT_OPTIONS,
 		TRANSCRIPT_FORMAT_OPTIONS,
 		VIDEO_FORMAT_OPTIONS,
 		formatLabel,
 		isDocumentItem,
-	} from '$lib/formats';
-	import { cn } from '$lib/utils';
-	import type { OutputFormat, VideoItem } from '$lib/types';
+	} from "$lib/formats";
+	import { cn } from "$lib/utils";
+	import type { OutputFormat, VideoItem } from "$lib/types";
 
 	interface Props {
 		item: VideoItem;
@@ -64,7 +64,7 @@
 		children,
 	}: Props = $props();
 
-	let formatSelection = $derived(item.outputFormat ?? 'default');
+	let formatSelection = $derived(item.outputFormat ?? "default");
 	let isDocument = $derived(isDocumentItem(item));
 </script>
 
@@ -75,12 +75,12 @@
 				{...props}
 				data-slot="table-row"
 				data-index={rowProps.index}
-				data-state={rowProps.selected ? 'selected' : undefined}
+				data-state={rowProps.selected ? "selected" : undefined}
 				class={cn(
-					'group/row hover:bg-muted/40 data-[state=selected]:bg-muted/70 border-b transition-colors',
-					'absolute top-0 left-0 flex h-16 w-full items-center',
-					rowProps.highlighted && 'bg-accent/60',
-					rowProps.isLast && 'border-b-0',
+					"group/row hover:bg-muted/40 data-[state=selected]:bg-muted/70 border-b transition-colors",
+					"absolute top-0 left-0 flex h-16 w-full items-center",
+					rowProps.highlighted && "bg-accent/60",
+					rowProps.isLast && "border-b-0",
 				)}
 				style="transform: translateY({rowProps.transformY}px);"
 			>
@@ -99,22 +99,22 @@
 					<SquareIcon />
 					Stop
 				</ContextMenu.Item>
-			{:else if item.status === 'queued'}
+			{:else if item.status === "queued"}
 				<ContextMenu.Item onclick={onStop}>
 					<SquareIcon />
 					Unqueue
 				</ContextMenu.Item>
-			{:else if item.status === 'idle'}
+			{:else if item.status === "idle"}
 				<ContextMenu.Item onclick={onStart}>
 					<PlayIcon />
 					Start
 				</ContextMenu.Item>
-			{:else if item.status === 'failed' || item.status === 'stopped'}
+			{:else if item.status === "failed" || item.status === "stopped"}
 				<ContextMenu.Item onclick={onRetry}>
 					<RotateCwIcon />
 					Retry
 				</ContextMenu.Item>
-				{#if item.status === 'failed'}
+				{#if item.status === "failed"}
 					{#if item.accessDenied}
 						<ContextMenu.Item onclick={() => onToggleSkipOnStartAll(false)}>
 							<RotateCcwIcon />
@@ -123,13 +123,13 @@
 					{:else}
 						<ContextMenu.Item onclick={() => onToggleSkipOnStartAll(!item.skipOnStartAll)}>
 							<SkipForwardIcon />
-							{item.skipOnStartAll ? 'Include in Start All' : 'Skip on Start All'}
+							{item.skipOnStartAll ? "Include in Start All" : "Skip on Start All"}
 						</ContextMenu.Item>
 					{/if}
 				{/if}
 			{/if}
 
-			{#if item.status === 'completed'}
+			{#if item.status === "completed"}
 				{#if item.outputPath}
 					<ContextMenu.Item onclick={() => openVideoFile(item.outputPath)}>
 						<ExternalLinkIcon />
@@ -152,7 +152,7 @@
 					Copy error
 				</ContextMenu.Item>
 			{:else if item.warning}
-				<ContextMenu.Item onclick={() => copyErrorMessage(item.warning ?? '', 'Warning')}>
+				<ContextMenu.Item onclick={() => copyErrorMessage(item.warning ?? "", "Warning")}>
 					<CopyIcon />
 					Copy warning
 				</ContextMenu.Item>
@@ -173,7 +173,7 @@
 							<ContextMenu.RadioGroup
 								value={formatSelection}
 								onValueChange={(v) =>
-									onSetFormat(v === 'default' ? undefined : (v as OutputFormat))}
+									onSetFormat(v === "default" ? undefined : (v as OutputFormat))}
 							>
 								<ContextMenu.RadioItem value="default">
 									Default ({formatLabel(defaultFormat)})

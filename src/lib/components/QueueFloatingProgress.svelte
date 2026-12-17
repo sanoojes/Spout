@@ -1,14 +1,14 @@
 <script lang="ts">
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
-	import SquareIcon from '@lucide/svelte/icons/square';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import { Progress } from '$lib/components/ui/progress';
-	import { Separator } from '$lib/components/ui/separator';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import type { VideoItem } from '$lib/types';
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import ChevronUpIcon from "@lucide/svelte/icons/chevron-up";
+	import SquareIcon from "@lucide/svelte/icons/square";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import { Progress } from "$lib/components/ui/progress";
+	import { Separator } from "$lib/components/ui/separator";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import * as Tooltip from "$lib/components/ui/tooltip";
+	import type { VideoItem } from "$lib/types";
 
 	interface Props {
 		visible: boolean;
@@ -42,30 +42,30 @@
 
 	let activeCount = $derived(activeItems.length);
 	let runningCount = $derived(activeItems.length + queuedItems.length);
-	let stopTooltip = $derived(runningCount > 1 ? `Stop all (${runningCount})` : 'Stop');
-	let downloadingCount = $derived(activeItems.filter((i) => i.status === 'downloading').length);
+	let stopTooltip = $derived(runningCount > 1 ? `Stop all (${runningCount})` : "Stop");
+	let downloadingCount = $derived(activeItems.filter((i) => i.status === "downloading").length);
 	let hasAttention = $derived(activeItems.some(needsAttention));
 
 	let label = $derived.by(() => {
 		if (downloadingCount > 0) {
 			return downloadingCount === 1
-				? 'Downloading 1 file'
+				? "Downloading 1 file"
 				: `Downloading ${downloadingCount} files`;
 		}
 		if (activeCount > 0) {
-			return activeCount === 1 ? 'Preparing 1 file' : `Preparing ${activeCount} files`;
+			return activeCount === 1 ? "Preparing 1 file" : `Preparing ${activeCount} files`;
 		}
-		return queuedItems.length > 0 ? `${queuedItems.length} queued` : 'Finishing batch';
+		return queuedItems.length > 0 ? `${queuedItems.length} queued` : "Finishing batch";
 	});
 
 	function itemTitle(item: VideoItem): string {
-		return item.customTitle || item.title || 'Preparing stream';
+		return item.customTitle || item.title || "Preparing stream";
 	}
 
 	function needsAttention(item: VideoItem): boolean {
-		if (item.status !== 'extracting') return false;
+		if (item.status !== "extracting") return false;
 		const d = item.detail.toLowerCase();
-		return d.includes('sign-in') || d.includes('verification') || d.includes('attention needed');
+		return d.includes("sign-in") || d.includes("verification") || d.includes("attention needed");
 	}
 </script>
 
@@ -174,7 +174,7 @@
 								<div class="flex min-w-0 items-center gap-1.5">
 									{#if attention}
 										<span class="bg-warning size-1.5 shrink-0 rounded-full"></span>
-									{:else if item.status === 'extracting'}
+									{:else if item.status === "extracting"}
 										<Spinner class="text-signal size-3 shrink-0" />
 									{:else}
 										<span class="bg-signal size-1.5 shrink-0 rounded-full"></span>
@@ -184,18 +184,18 @@
 									</span>
 								</div>
 
-								{#if item.status === 'downloading'}
+								{#if item.status === "downloading"}
 									<span class="text-foreground shrink-0 text-xs font-medium tabular-nums">
 										{item.progress}%
 									</span>
 								{:else}
 									<Badge variant="outline" class="shrink-0">
-										{attention ? 'Attention' : 'Extracting'}
+										{attention ? "Attention" : "Extracting"}
 									</Badge>
 								{/if}
 							</div>
 
-							{#if item.status === 'downloading'}
+							{#if item.status === "downloading"}
 								<Progress value={item.progress} max={100} class="h-1" />
 							{/if}
 

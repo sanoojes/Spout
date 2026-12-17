@@ -1,11 +1,11 @@
-import { toast } from 'svelte-sonner';
-import { copyToClipboard, openSystemPath } from '$lib/api/tauri';
-import { formatError } from '$lib/utils';
+import { toast } from "svelte-sonner";
+import { copyToClipboard, openSystemPath } from "$lib/api/tauri";
+import { formatError } from "$lib/utils";
 
 export async function copyVideoLink(url: string): Promise<boolean> {
 	try {
 		await copyToClipboard(url);
-		toast.success('Link copied');
+		toast.success("Link copied");
 		return true;
 	} catch (err) {
 		toast.error(`Copy failed: ${formatError(err)}`);
@@ -13,7 +13,7 @@ export async function copyVideoLink(url: string): Promise<boolean> {
 	}
 }
 
-export async function copyErrorMessage(error: string, label = 'Error'): Promise<boolean> {
+export async function copyErrorMessage(error: string, label = "Error"): Promise<boolean> {
 	if (!error) return false;
 	try {
 		await copyToClipboard(error);

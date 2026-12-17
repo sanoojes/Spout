@@ -1,13 +1,13 @@
 <script lang="ts">
-	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
-	import { toast } from 'svelte-sonner';
-	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
-	import * as Dialog from '$lib/components/ui/dialog';
-	import * as Field from '$lib/components/ui/field';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { formatError } from '$lib/utils';
-	import type { AccessDeniedChoice, AccessDeniedPrompt } from '$lib/types';
+	import ShieldAlertIcon from "@lucide/svelte/icons/shield-alert";
+	import { toast } from "svelte-sonner";
+	import { Button } from "$lib/components/ui/button";
+	import { Checkbox } from "$lib/components/ui/checkbox";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import * as Field from "$lib/components/ui/field";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import { formatError } from "$lib/utils";
+	import type { AccessDeniedChoice, AccessDeniedPrompt } from "$lib/types";
 
 	interface Props {
 		prompts: AccessDeniedPrompt[] | null;
@@ -22,18 +22,18 @@
 	let busy = $state(false);
 	let count = $derived(prompts?.length ?? 0);
 	let sharedReason = $derived.by(() => {
-		if (!prompts || prompts.length === 0) return '';
+		if (!prompts || prompts.length === 0) return "";
 		const first = prompts[0].error;
-		return prompts.every((p) => p.error === first) ? first : '';
+		return prompts.every((p) => p.error === first) ? first : "";
 	});
 
 	function formatPromptTarget(item: AccessDeniedPrompt): { primary: string; secondary: string } {
 		const hasCustomTitle = item.title && item.title !== item.url;
 		try {
 			const parsed = new URL(item.url);
-			const idParam = parsed.searchParams.get('id');
+			const idParam = parsed.searchParams.get("id");
 			const rawPath = idParam || parsed.pathname;
-			const segments = rawPath.split('/').filter(Boolean);
+			const segments = rawPath.split("/").filter(Boolean);
 			const last =
 				segments.length > 0 ? decodeURIComponent(segments[segments.length - 1]) : parsed.hostname;
 			if (hasCustomTitle) {
@@ -43,7 +43,7 @@
 				segments.length > 1 ? decodeURIComponent(segments[segments.length - 2]) : parsed.hostname;
 			return { primary: last, secondary: parent };
 		} catch {
-			return { primary: item.title || item.url, secondary: '' };
+			return { primary: item.title || item.url, secondary: "" };
 		}
 	}
 
@@ -81,7 +81,7 @@
 				<ShieldAlertIcon class="text-warning size-4 shrink-0" />
 				<span>
 					No access to <span class="tabular-nums">{count}</span>
-					{count === 1 ? 'item' : 'items'}
+					{count === 1 ? "item" : "items"}
 				</span>
 			</Dialog.Title>
 			<Dialog.Description class="break-words">
@@ -122,14 +122,14 @@
 			<Button variant="ghost" disabled={busy} onclick={handleCancel}>Cancel</Button>
 
 			<div class="flex flex-col-reverse gap-2 sm:flex-row">
-				<Button variant="outline" disabled={busy} onclick={() => void submit('skip')}>
-					{hasOtherPending ? 'Skip & start others' : 'Keep skipped'}
+				<Button variant="outline" disabled={busy} onclick={() => void submit("skip")}>
+					{hasOtherPending ? "Skip & start others" : "Keep skipped"}
 				</Button>
-				<Button disabled={busy} onclick={() => void submit('retry')}>
+				<Button disabled={busy} onclick={() => void submit("retry")}>
 					{#if busy}
 						<Spinner data-icon="inline-start" />
 					{/if}
-					{count === 1 ? 'Retry item' : `Retry (${count})`}
+					{count === 1 ? "Retry item" : `Retry (${count})`}
 				</Button>
 			</div>
 		</Dialog.Footer>

@@ -1,9 +1,9 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import { Button, type ButtonSize } from '$lib/components/ui/button';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import { cn } from '$lib/utils';
+	import type { Component } from "svelte";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import { Button, type ButtonSize } from "$lib/components/ui/button";
+	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+	import { cn } from "$lib/utils";
 
 	export interface DropdownOption {
 		value: string;
@@ -17,7 +17,7 @@
 		value: string;
 		options: readonly DropdownOption[];
 		onChange: (value: string) => void;
-		align?: 'start' | 'end';
+		align?: "start" | "end";
 		fullWidth?: boolean;
 		size?: ButtonSize;
 		tabular?: boolean;
@@ -31,9 +31,9 @@
 		value,
 		options,
 		onChange,
-		align = 'end',
+		align = "end",
 		fullWidth = false,
-		size = 'sm',
+		size = "sm",
 		tabular = false,
 		triggerClass,
 		contentClass,
@@ -52,9 +52,9 @@
 				variant="outline"
 				{size}
 				class={cn(
-					'shrink-0 justify-between gap-2 font-normal',
-					fullWidth ? 'w-full' : 'min-w-28',
-					tabular && 'tabular-nums',
+					"shrink-0 justify-between gap-2 font-normal",
+					fullWidth ? "w-full" : "min-w-28",
+					tabular && "tabular-nums",
 					triggerClass,
 				)}
 			>
@@ -69,7 +69,7 @@
 			</Button>
 		{/snippet}
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content {align} class={cn('min-w-36', tabular && 'tabular-nums', contentClass)}>
+	<DropdownMenu.Content {align} class={cn("min-w-36", tabular && "tabular-nums", contentClass)}>
 		<DropdownMenu.Group>
 			<DropdownMenu.RadioGroup
 				{value}

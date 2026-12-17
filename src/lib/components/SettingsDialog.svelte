@@ -1,60 +1,60 @@
 <script lang="ts">
-	import DownloadIcon from '@lucide/svelte/icons/download';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import LogOutIcon from '@lucide/svelte/icons/log-out';
-	import MonitorIcon from '@lucide/svelte/icons/monitor';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import SaveIcon from '@lucide/svelte/icons/save';
-	import ShieldCheckIcon from '@lucide/svelte/icons/shield-check';
-	import SlidersIcon from '@lucide/svelte/icons/sliders';
-	import Trash2Icon from '@lucide/svelte/icons/trash-2';
-	import WrenchIcon from '@lucide/svelte/icons/wrench';
-	import XIcon from '@lucide/svelte/icons/x';
-	import { setMode } from 'mode-watcher';
-	import { toast } from 'svelte-sonner';
-	import SettingsAppTab from '$lib/components/settings/SettingsAppTab.svelte';
-	import SettingsDownloadsTab from '$lib/components/settings/SettingsDownloadsTab.svelte';
-	import SettingsSharePointTab from '$lib/components/settings/SettingsSharePointTab.svelte';
-	import SettingsToolsTab from '$lib/components/settings/SettingsToolsTab.svelte';
-	import * as Alert from '$lib/components/ui/alert';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Dialog from '$lib/components/ui/dialog';
-	import * as Field from '$lib/components/ui/field';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import * as ToggleGroup from '$lib/components/ui/toggle-group';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { DEFAULT_SETTINGS } from '$lib/state/settings.svelte';
-	import { cn, formatError } from '$lib/utils';
-	import type { ActiveDownloadApplyMode, AppSettings, DependencyStatus } from '$lib/types';
+	import DownloadIcon from "@lucide/svelte/icons/download";
+	import InfoIcon from "@lucide/svelte/icons/info";
+	import LogOutIcon from "@lucide/svelte/icons/log-out";
+	import MonitorIcon from "@lucide/svelte/icons/monitor";
+	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
+	import SaveIcon from "@lucide/svelte/icons/save";
+	import ShieldCheckIcon from "@lucide/svelte/icons/shield-check";
+	import SlidersIcon from "@lucide/svelte/icons/sliders";
+	import Trash2Icon from "@lucide/svelte/icons/trash-2";
+	import WrenchIcon from "@lucide/svelte/icons/wrench";
+	import XIcon from "@lucide/svelte/icons/x";
+	import { setMode } from "mode-watcher";
+	import { toast } from "svelte-sonner";
+	import SettingsAppTab from "$lib/components/settings/SettingsAppTab.svelte";
+	import SettingsDownloadsTab from "$lib/components/settings/SettingsDownloadsTab.svelte";
+	import SettingsSharePointTab from "$lib/components/settings/SettingsSharePointTab.svelte";
+	import SettingsToolsTab from "$lib/components/settings/SettingsToolsTab.svelte";
+	import * as Alert from "$lib/components/ui/alert";
+	import * as AlertDialog from "$lib/components/ui/alert-dialog";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import * as Field from "$lib/components/ui/field";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import * as ToggleGroup from "$lib/components/ui/toggle-group";
+	import * as Tooltip from "$lib/components/ui/tooltip";
+	import { DEFAULT_SETTINGS } from "$lib/state/settings.svelte";
+	import { cn, formatError } from "$lib/utils";
+	import type { ActiveDownloadApplyMode, AppSettings, DependencyStatus } from "$lib/types";
 
-	type SettingsSection = 'downloads' | 'sharepoint' | 'engine' | 'app';
+	type SettingsSection = "downloads" | "sharepoint" | "engine" | "app";
 
 	const DOWNLOAD_SETTING_KEYS: (keyof AppSettings)[] = [
-		'outputPath',
-		'downloader',
-		'outputFormat',
-		'maxQuality',
-		'conflictMode',
-		'accessDeniedMode',
-		'subtitles',
-		'transcriptFormat',
-		'transcriptSpeakerNames',
-		'transcriptGroupedTimestamps',
-		'ytdlpTmpOut',
-		'keepYtdlpTmpOnFail',
-		'ytdlpN',
-		'forceIpv4',
-		'httpChunkSizeMb',
-		'cleanManifest',
-		'concurrency',
-		'retryOnFail',
-		'retryCount',
-		'keepAuthWindowOpen',
-		'ffmpegPath',
-		'ytdlpPath',
-		'browserPath',
+		"outputPath",
+		"downloader",
+		"outputFormat",
+		"maxQuality",
+		"conflictMode",
+		"accessDeniedMode",
+		"subtitles",
+		"transcriptFormat",
+		"transcriptSpeakerNames",
+		"transcriptGroupedTimestamps",
+		"ytdlpTmpOut",
+		"keepYtdlpTmpOnFail",
+		"ytdlpN",
+		"forceIpv4",
+		"httpChunkSizeMb",
+		"cleanManifest",
+		"concurrency",
+		"retryOnFail",
+		"retryCount",
+		"keepAuthWindowOpen",
+		"ffmpegPath",
+		"ytdlpPath",
+		"browserPath",
 	];
 
 	interface Props {
@@ -75,7 +75,7 @@
 
 	let {
 		open = $bindable(),
-		activeSection = $bindable<SettingsSection>('downloads'),
+		activeSection = $bindable<SettingsSection>("downloads"),
 		draft = $bindable(),
 		savedSettings,
 		defaultDownloadsDir,
@@ -89,7 +89,7 @@
 		onResetApp,
 	}: Props = $props();
 
-	const ACTIVE_NOTICE_KEY = 'spout.activeNoticeSeen';
+	const ACTIVE_NOTICE_KEY = "spout.activeNoticeSeen";
 
 	let clearingSession = $state(false);
 	let resettingApp = $state(false);
@@ -98,30 +98,30 @@
 	let resetAppConfirmOpen = $state(false);
 	let applyPromptOpen = $state(false);
 	let discardConfirmOpen = $state(false);
-	let selectedApplyMode = $state<ActiveDownloadApplyMode>('continue');
+	let selectedApplyMode = $state<ActiveDownloadApplyMode>("continue");
 	let activeNoticeDismissed = $state(readActiveNoticeSeen());
 
 	const APPLY_OPTIONS: { value: ActiveDownloadApplyMode; label: string; hint: string }[] = [
 		{
-			value: 'continue',
-			label: 'Keep active running',
-			hint: 'Next downloads use the new settings',
+			value: "continue",
+			label: "Keep active running",
+			hint: "Next downloads use the new settings",
 		},
 		{
-			value: 'skip',
-			label: 'Skip current & start next',
-			hint: 'Stop active downloads and start queued items',
+			value: "skip",
+			label: "Skip current & start next",
+			hint: "Stop active downloads and start queued items",
 		},
 		{
-			value: 'restart',
-			label: 'Restart active',
-			hint: 'Cancel running downloads and restart them',
+			value: "restart",
+			label: "Restart active",
+			hint: "Cancel running downloads and restart them",
 		},
 	];
 
 	function readActiveNoticeSeen(): boolean {
 		try {
-			return typeof localStorage !== 'undefined' && localStorage.getItem(ACTIVE_NOTICE_KEY) === '1';
+			return typeof localStorage !== "undefined" && localStorage.getItem(ACTIVE_NOTICE_KEY) === "1";
 		} catch {
 			return false;
 		}
@@ -130,7 +130,7 @@
 	function dismissActiveNotice() {
 		activeNoticeDismissed = true;
 		try {
-			localStorage.setItem(ACTIVE_NOTICE_KEY, '1');
+			localStorage.setItem(ACTIVE_NOTICE_KEY, "1");
 		} catch {}
 	}
 
@@ -141,10 +141,10 @@
 	}
 
 	const sections = [
-		{ id: 'downloads' as const, label: 'Downloads', icon: DownloadIcon },
-		{ id: 'sharepoint' as const, label: 'SharePoint', icon: ShieldCheckIcon },
-		{ id: 'engine' as const, label: 'Engine', icon: WrenchIcon },
-		{ id: 'app' as const, label: 'App', icon: MonitorIcon },
+		{ id: "downloads" as const, label: "Downloads", icon: DownloadIcon },
+		{ id: "sharepoint" as const, label: "SharePoint", icon: ShieldCheckIcon },
+		{ id: "engine" as const, label: "Engine", icon: WrenchIcon },
+		{ id: "app" as const, label: "App", icon: MonitorIcon },
 	];
 
 	let activeMeta = $derived(sections.find((s) => s.id === activeSection) ?? sections[0]);
@@ -184,7 +184,7 @@
 	async function commitSave(next: AppSettings, mode: ActiveDownloadApplyMode) {
 		try {
 			await onSave(next, mode);
-			toast.success('Settings saved');
+			toast.success("Settings saved");
 			applyPromptOpen = false;
 			open = false;
 		} catch (err) {
@@ -195,11 +195,11 @@
 	async function handleSave() {
 		const next = normalizedDraft();
 		if (isDownloading && hasDownloadSettingChanges(next)) {
-			selectedApplyMode = 'continue';
+			selectedApplyMode = "continue";
 			applyPromptOpen = true;
 			return;
 		}
-		await commitSave(next, 'continue');
+		await commitSave(next, "continue");
 	}
 
 	async function handleClearSession() {
@@ -207,7 +207,7 @@
 		try {
 			await onClearSession();
 			clearSessionConfirmOpen = false;
-			toast.success('Browser session cleared');
+			toast.success("Browser session cleared");
 		} catch (err) {
 			toast.error(`Clear failed: ${formatError(err)}`);
 		} finally {
@@ -220,14 +220,14 @@
 		try {
 			const defaults = await onResetApp();
 			draft = { ...defaults };
-			setMode('dark');
+			setMode("dark");
 			activeNoticeDismissed = false;
 			try {
 				localStorage.removeItem(ACTIVE_NOTICE_KEY);
 			} catch {}
 			resetAppConfirmOpen = false;
 			open = false;
-			toast.success('App reset to defaults');
+			toast.success("App reset to defaults");
 		} catch (err) {
 			toast.error(`Reset failed: ${formatError(err)}`);
 		} finally {
@@ -239,15 +239,15 @@
 		const cleared = onClearAccessDenied();
 		toast.success(
 			cleared > 0
-				? `Cleared ${cleared} remembered ${cleared === 1 ? 'link' : 'links'}`
-				: 'Denied link cache cleared',
+				? `Cleared ${cleared} remembered ${cleared === 1 ? "link" : "links"}`
+				: "Denied link cache cleared",
 		);
 	}
 
 	function handleResetDefaults() {
 		draft = { ...DEFAULT_SETTINGS };
 		resetConfirmOpen = false;
-		toast.info('Defaults restored — save to apply');
+		toast.info("Defaults restored — save to apply");
 	}
 
 	function requestClose() {
@@ -366,12 +366,12 @@
 					<button
 						type="button"
 						class={cn(
-							'focus-visible:ring-ring/50 flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3',
+							"focus-visible:ring-ring/50 flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3",
 							selected
-								? 'bg-secondary text-foreground'
-								: 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+								? "bg-secondary text-foreground"
+								: "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
 						)}
-						aria-current={selected ? 'page' : undefined}
+						aria-current={selected ? "page" : undefined}
 						onclick={() => (activeSection = sec.id)}
 					>
 						<Icon class="size-4 shrink-0" />
@@ -404,20 +404,20 @@
 						</Alert.Root>
 					{/if}
 
-					{#if activeSection === 'downloads'}
+					{#if activeSection === "downloads"}
 						<SettingsDownloadsTab
 							bind:draft
 							{defaultDownloadsDir}
 							{deps}
-							onOpenEngine={() => (activeSection = 'engine')}
+							onOpenEngine={() => (activeSection = "engine")}
 						/>
-					{:else if activeSection === 'sharepoint'}
+					{:else if activeSection === "sharepoint"}
 						<SettingsSharePointTab
 							bind:draft
 							{accessDeniedCount}
 							onClearAccessDenied={handleClearAccessDenied}
 						/>
-					{:else if activeSection === 'engine'}
+					{:else if activeSection === "engine"}
 						<SettingsToolsTab bind:draft {deps} />
 					{:else}
 						<SettingsAppTab
@@ -547,17 +547,17 @@
 					aria-checked={checked}
 					onclick={() => (selectedApplyMode = opt.value)}
 					class={cn(
-						'focus-visible:ring-ring/50 flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:ring-3',
+						"focus-visible:ring-ring/50 flex w-full items-start gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors outline-none focus-visible:ring-3",
 						checked
-							? 'border-primary bg-muted/50'
-							: 'border-border hover:bg-muted/30 bg-transparent',
+							? "border-primary bg-muted/50"
+							: "border-border hover:bg-muted/30 bg-transparent",
 					)}
 				>
 					<span
 						aria-hidden="true"
 						class={cn(
-							'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors',
-							checked ? 'border-primary bg-primary' : 'border-muted-foreground/50',
+							"mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors",
+							checked ? "border-primary bg-primary" : "border-muted-foreground/50",
 						)}
 					>
 						{#if checked}

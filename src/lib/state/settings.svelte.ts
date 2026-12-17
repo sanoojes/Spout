@@ -5,22 +5,22 @@ import {
 	loadSettings,
 	resetAppState,
 	saveSettings,
-} from '$lib/api/tauri';
-import type { AppSettings, DependencyStatus } from '$lib/types';
+} from "$lib/api/tauri";
+import type { AppSettings, DependencyStatus } from "$lib/types";
 
 export const DEFAULT_SETTINGS: AppSettings = {
-	outputPath: '',
-	downloader: 'auto',
-	outputFormat: 'mp4',
-	maxQuality: 'best',
-	conflictMode: 'ask',
-	accessDeniedMode: 'ask',
-	queueLinkDisplay: 'show',
-	subtitles: 'embed',
-	transcriptFormat: 'vtt',
+	outputPath: "",
+	downloader: "auto",
+	outputFormat: "mp4",
+	maxQuality: "best",
+	conflictMode: "ask",
+	accessDeniedMode: "ask",
+	queueLinkDisplay: "show",
+	subtitles: "embed",
+	transcriptFormat: "vtt",
 	transcriptSpeakerNames: false,
 	transcriptGroupedTimestamps: false,
-	ytdlpTmpOut: '',
+	ytdlpTmpOut: "",
 	keepYtdlpTmpOnFail: true,
 	ytdlpN: 0,
 	forceIpv4: true,
@@ -31,24 +31,24 @@ export const DEFAULT_SETTINGS: AppSettings = {
 	retryCount: 3,
 	logging: false,
 	keepAuthWindowOpen: true,
-	ffmpegPath: '',
-	ytdlpPath: '',
-	browserPath: '',
+	ffmpegPath: "",
+	ytdlpPath: "",
+	browserPath: "",
 	minimizeToTray: false,
-	closeWhileDownloading: 'ask',
+	closeWhileDownloading: "ask",
 	notifyOnComplete: true,
 };
 
 export class SettingsState {
 	current = $state<AppSettings>({ ...DEFAULT_SETTINGS });
-	defaultDownloadsDir = $state<string>('');
+	defaultDownloadsDir = $state<string>("");
 	deps = $state<DependencyStatus>({
 		ffmpegOk: true,
 		ytdlpOk: true,
 		browserOk: true,
-		ffmpegVersion: '',
-		ytdlpVersion: '',
-		browserVersion: '',
+		ffmpegVersion: "",
+		ytdlpVersion: "",
+		browserVersion: "",
 	});
 	initialized = $state(false);
 	saving = $state(false);

@@ -1,5 +1,5 @@
-import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
-import { appName, docsRoute, gitConfig, releasesUrl } from './shared';
+import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
+import { appName, docsRoute, gitConfig, releasesUrl } from "./shared";
 
 export function SpoutLogo({ size = 20 }: { size?: number }) {
   return (
@@ -16,13 +16,7 @@ export function SpoutLogo({ size = 20 }: { size?: number }) {
           strokeWidth="4.5"
           d="M28 32v18m-9-9 9 9 9-9"
         />
-        <path
-          fill="none"
-          stroke="#fff"
-          strokeLinecap="round"
-          strokeWidth="4.5"
-          d="M18 57h20"
-        />
+        <path fill="none" stroke="#fff" strokeLinecap="round" strokeWidth="4.5" d="M18 57h20" />
       </g>
     </svg>
   );
@@ -47,12 +41,12 @@ export function homeOptions(): BaseLayoutProps {
     ...baseOptions(),
     links: [
       {
-        text: 'Docs',
+        text: "Docs",
         url: docsRoute,
-        active: 'nested-url',
+        active: "nested-url",
       },
       {
-        text: 'Releases',
+        text: "Releases",
         url: releasesUrl,
         external: true,
       },

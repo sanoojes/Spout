@@ -1,10 +1,10 @@
 <script lang="ts">
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import * as AlertDialog from '$lib/components/ui/alert-dialog';
-	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
-	import * as Field from '$lib/components/ui/field';
-	import { Spinner } from '$lib/components/ui/spinner';
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+	import * as AlertDialog from "$lib/components/ui/alert-dialog";
+	import { Button } from "$lib/components/ui/button";
+	import { Checkbox } from "$lib/components/ui/checkbox";
+	import * as Field from "$lib/components/ui/field";
+	import { Spinner } from "$lib/components/ui/spinner";
 
 	interface Props {
 		open: boolean;
@@ -29,12 +29,12 @@
 	let summaryText = $derived.by(() => {
 		const parts: string[] = [];
 		if (activeCount > 0) {
-			parts.push(`${activeCount} active ${activeCount === 1 ? 'download' : 'downloads'}`);
+			parts.push(`${activeCount} active ${activeCount === 1 ? "download" : "downloads"}`);
 		}
 		if (queuedCount > 0) {
-			parts.push(`${queuedCount} queued ${queuedCount === 1 ? 'item' : 'items'}`);
+			parts.push(`${queuedCount} queued ${queuedCount === 1 ? "item" : "items"}`);
 		}
-		return parts.join(' and ');
+		return parts.join(" and ");
 	});
 
 	async function handleMoveToTray() {
@@ -71,7 +71,7 @@
 			<AlertDialog.Description>
 				{#if summaryText}
 					{summaryText}
-					{activeCount + queuedCount === 1 ? 'is' : 'are'} still in progress. Move Spout to the tray to
+					{activeCount + queuedCount === 1 ? "is" : "are"} still in progress. Move Spout to the tray to
 					keep downloading, or stop all downloads and quit.
 				{:else}
 					Active downloads are still in progress. Move Spout to the tray to keep downloading, or

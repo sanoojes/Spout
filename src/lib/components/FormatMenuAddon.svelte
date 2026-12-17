@@ -1,14 +1,14 @@
 <script lang="ts">
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import * as InputGroup from '$lib/components/ui/input-group';
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+	import * as InputGroup from "$lib/components/ui/input-group";
 	import {
 		AUDIO_FORMAT_OPTIONS,
 		TRANSCRIPT_FORMAT_OPTIONS,
 		VIDEO_FORMAT_OPTIONS,
 		formatLabel,
-	} from '$lib/formats';
-	import type { OutputFormat } from '$lib/types';
+	} from "$lib/formats";
+	import type { OutputFormat } from "$lib/types";
 
 	interface Props {
 		format: OutputFormat;
@@ -25,7 +25,7 @@
 	let {
 		format,
 		selected,
-		defaultFormat = 'mp4',
+		defaultFormat = "mp4",
 		allowDefault = false,
 		locked = false,
 		disabled = false,
@@ -34,11 +34,11 @@
 		onPicked,
 	}: Props = $props();
 
-	let radioValue = $derived(allowDefault ? (selected ?? 'default') : format);
+	let radioValue = $derived(allowDefault ? (selected ?? "default") : format);
 
 	function handleValueChange(next: string) {
 		onPicked?.();
-		onSelect(next === 'default' ? undefined : (next as OutputFormat));
+		onSelect(next === "default" ? undefined : (next as OutputFormat));
 	}
 </script>
 

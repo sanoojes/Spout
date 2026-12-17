@@ -1,13 +1,13 @@
 <script lang="ts">
-	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import FormatMenuAddon from '$lib/components/FormatMenuAddon.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import { Progress } from '$lib/components/ui/progress';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { formatExtension, formatLabel, isDocumentItem, splitTitleAndFormat } from '$lib/formats';
-	import { redactSharePointUrl } from '$lib/state/queue-input';
-	import type { OutputFormat, QueueLinkDisplay, VideoItem } from '$lib/types';
+	import PencilIcon from "@lucide/svelte/icons/pencil";
+	import FormatMenuAddon from "$lib/components/FormatMenuAddon.svelte";
+	import { Badge } from "$lib/components/ui/badge";
+	import * as InputGroup from "$lib/components/ui/input-group";
+	import { Progress } from "$lib/components/ui/progress";
+	import * as Tooltip from "$lib/components/ui/tooltip";
+	import { formatExtension, formatLabel, isDocumentItem, splitTitleAndFormat } from "$lib/formats";
+	import { redactSharePointUrl } from "$lib/state/queue-input";
+	import type { OutputFormat, QueueLinkDisplay, VideoItem } from "$lib/types";
 
 	interface Props {
 		item: VideoItem;
@@ -25,7 +25,7 @@
 	let {
 		item,
 		defaultFormat,
-		linkDisplay = 'show',
+		linkDisplay = "show",
 		isActive,
 		isEditing,
 		editingValue = $bindable(),
@@ -35,21 +35,21 @@
 		onSetFormat,
 	}: Props = $props();
 
-	let displayName = $derived(item.customTitle || item.title || 'Auto from SharePoint');
+	let displayName = $derived(item.customTitle || item.title || "Auto from SharePoint");
 	let visibleLink = $derived(
-		linkDisplay === 'hide'
-			? ''
-			: linkDisplay === 'redact'
+		linkDisplay === "hide"
+			? ""
+			: linkDisplay === "redact"
 				? redactSharePointUrl(item.url)
 				: item.url,
 	);
 	let isDocument = $derived(isDocumentItem(item));
 	let activeFormat = $derived(
-		isDocument ? 'pdf' : formatExtension(item.outputFormat, defaultFormat),
+		isDocument ? "pdf" : formatExtension(item.outputFormat, defaultFormat),
 	);
 	let fullFilename = $derived.by(() => {
 		const raw = item.customTitle || item.title;
-		if (!raw) return 'Auto from SharePoint';
+		if (!raw) return "Auto from SharePoint";
 		return `${splitTitleAndFormat(raw).stem}.${activeFormat}`;
 	});
 
@@ -100,10 +100,10 @@
 	}
 
 	function handleKeydown(e: KeyboardEvent) {
-		if (e.key === 'Enter') {
+		if (e.key === "Enter") {
 			e.preventDefault();
 			onCommitEdit();
-		} else if (e.key === 'Escape') {
+		} else if (e.key === "Escape") {
 			e.preventDefault();
 			onCancelEdit();
 		}
@@ -115,7 +115,7 @@
 		<InputGroup.Root class="h-8">
 			<InputGroup.Input
 				bind:value={editingValue}
-				placeholder={item.title || 'Auto from SharePoint'}
+				placeholder={item.title || "Auto from SharePoint"}
 				onblur={handleInputBlur}
 				onkeydown={handleKeydown}
 				{@attach focusOnMount}
@@ -183,8 +183,8 @@
 						<p
 							{...props}
 							class={item.accessDenied
-								? 'text-muted-foreground truncate text-xs'
-								: 'text-destructive truncate text-xs'}
+								? "text-muted-foreground truncate text-xs"
+								: "text-destructive truncate text-xs"}
 						>
 							{item.error}
 						</p>
@@ -207,17 +207,17 @@
 					{item.warning}
 				</Tooltip.Content>
 			</Tooltip.Root>
-		{:else if item.status === 'downloading'}
+		{:else if item.status === "downloading"}
 			<Progress value={item.progress} max={100} class="h-1 sm:hidden" />
 			<p class="text-muted-foreground truncate text-xs tabular-nums sm:hidden">
-				{item.progress}%{item.detail ? ` · ${item.detail}` : ''}
+				{item.progress}%{item.detail ? ` · ${item.detail}` : ""}
 			</p>
 			{#if visibleLink}
 				<p class="text-muted-foreground hidden truncate text-xs sm:block">
 					{visibleLink}
 				</p>
 			{/if}
-		{:else if item.status === 'extracting'}
+		{:else if item.status === "extracting"}
 			{#if item.detail || visibleLink}
 				<p class="text-muted-foreground truncate text-xs">
 					{item.detail || visibleLink}

@@ -1,35 +1,35 @@
-export type DownloaderKind = 'auto' | 'dash-mpd' | 'yt-dlp' | 'ffmpeg' | 'direct';
+export type DownloaderKind = "auto" | "dash-mpd" | "yt-dlp" | "ffmpeg" | "direct";
 
 export type OutputFormat =
-	| 'mp4'
-	| 'mkv'
-	| 'mov'
-	| 'webm'
-	| 'avi'
-	| 'flv'
-	| 'm4a'
-	| 'mp3'
-	| 'pdf'
-	| 'vtt'
-	| 'srt'
-	| 'txt'
-	| 'json';
+	| "mp4"
+	| "mkv"
+	| "mov"
+	| "webm"
+	| "avi"
+	| "flv"
+	| "m4a"
+	| "mp3"
+	| "pdf"
+	| "vtt"
+	| "srt"
+	| "txt"
+	| "json";
 
-export type ConflictMode = 'ask' | 'rename' | 'overwrite';
+export type ConflictMode = "ask" | "rename" | "overwrite";
 
-export type AccessDeniedMode = 'ask' | 'retry' | 'skip';
+export type AccessDeniedMode = "ask" | "retry" | "skip";
 
-export type AccessDeniedChoice = 'retry' | 'skip';
+export type AccessDeniedChoice = "retry" | "skip";
 
-export type CloseWhileDownloading = 'ask' | 'tray' | 'quit';
+export type CloseWhileDownloading = "ask" | "tray" | "quit";
 
-export type QueueLinkDisplay = 'show' | 'redact' | 'hide';
+export type QueueLinkDisplay = "show" | "redact" | "hide";
 
-export type MaxQuality = 'best' | '1080' | '720' | '480';
+export type MaxQuality = "best" | "1080" | "720" | "480";
 
-export type SubtitleMode = 'off' | 'embed' | 'save';
+export type SubtitleMode = "off" | "embed" | "save";
 
-export type TranscriptSidecarFormat = 'vtt' | 'srt' | 'txt' | 'json';
+export type TranscriptSidecarFormat = "vtt" | "srt" | "txt" | "json";
 
 export interface AppSettings {
 	outputPath: string;
@@ -72,13 +72,13 @@ export interface DependencyStatus {
 }
 
 export type VideoStatus =
-	| 'idle'
-	| 'queued'
-	| 'extracting'
-	| 'downloading'
-	| 'completed'
-	| 'failed'
-	| 'stopped';
+	| "idle"
+	| "queued"
+	| "extracting"
+	| "downloading"
+	| "completed"
+	| "failed"
+	| "stopped";
 
 export interface VideoItem {
 	id: number;
@@ -98,18 +98,18 @@ export interface VideoItem {
 }
 
 export type DownloadEvent =
-	| { event: 'extracting'; data: { id: number; detail: string } }
-	| { event: 'metadata'; data: { id: number; title: string } }
-	| { event: 'started'; data: { id: number; outputPath: string } }
-	| { event: 'progress'; data: { id: number; percent: number; detail: string } }
-	| { event: 'completed'; data: { id: number; outputPath: string } }
-	| { event: 'warning'; data: { id: number; warning: string } }
-	| { event: 'failed'; data: { id: number; error: string } }
-	| { event: 'authClosed'; data: { id: number; error: string } }
-	| { event: 'accessDenied'; data: { id: number; error: string } }
-	| { event: 'stopped'; data: { id: number } };
+	| { event: "extracting"; data: { id: number; detail: string } }
+	| { event: "metadata"; data: { id: number; title: string } }
+	| { event: "started"; data: { id: number; outputPath: string } }
+	| { event: "progress"; data: { id: number; percent: number; detail: string } }
+	| { event: "completed"; data: { id: number; outputPath: string } }
+	| { event: "warning"; data: { id: number; warning: string } }
+	| { event: "failed"; data: { id: number; error: string } }
+	| { event: "authClosed"; data: { id: number; error: string } }
+	| { event: "accessDenied"; data: { id: number; error: string } }
+	| { event: "stopped"; data: { id: number } };
 
-export type ActiveDownloadApplyMode = 'continue' | 'skip' | 'restart';
+export type ActiveDownloadApplyMode = "continue" | "skip" | "restart";
 
 export interface LogEntry {
 	timestamp: string;
@@ -166,10 +166,10 @@ export interface FileConflictPrompt {
 }
 
 export type FileConflictDecision =
-	| { action: 'overwrite' }
-	| { action: 'increment' }
-	| { action: 'custom'; name: string }
-	| { action: 'cancel' };
+	| { action: "overwrite" }
+	| { action: "increment" }
+	| { action: "custom"; name: string }
+	| { action: "cancel" };
 
 export interface AccessDeniedPrompt {
 	taskId: number;

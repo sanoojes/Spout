@@ -1,18 +1,18 @@
 <script lang="ts">
-	import BracesIcon from '@lucide/svelte/icons/braces';
-	import ClipboardPasteIcon from '@lucide/svelte/icons/clipboard-paste';
-	import FileUpIcon from '@lucide/svelte/icons/file-up';
-	import { mode } from 'mode-watcher';
-	import type { ThemeSpec } from 'svelte-codemirror-editor';
-	import { toast } from 'svelte-sonner';
-	import { loadLinksFromFile, readFromClipboard } from '$lib/api/tauri';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import * as Dialog from '$lib/components/ui/dialog';
-	import * as Field from '$lib/components/ui/field';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { countInputEntries, type AddInputResult } from '$lib/state/queue-input';
-	import { cn, formatError } from '$lib/utils';
+	import BracesIcon from "@lucide/svelte/icons/braces";
+	import ClipboardPasteIcon from "@lucide/svelte/icons/clipboard-paste";
+	import FileUpIcon from "@lucide/svelte/icons/file-up";
+	import { mode } from "mode-watcher";
+	import type { ThemeSpec } from "svelte-codemirror-editor";
+	import { toast } from "svelte-sonner";
+	import { loadLinksFromFile, readFromClipboard } from "$lib/api/tauri";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import * as Field from "$lib/components/ui/field";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import { countInputEntries, type AddInputResult } from "$lib/state/queue-input";
+	import { cn, formatError } from "$lib/utils";
 
 	interface Props {
 		open: boolean;
@@ -23,9 +23,9 @@
 	let { open = $bindable(), urlText = $bindable(), onSubmit }: Props = $props();
 
 	type EditorBundle = {
-		CodeMirror: typeof import('svelte-codemirror-editor').default;
-		jsonLang: ReturnType<typeof import('@codemirror/lang-json').json>;
-		githubDark: typeof import('@fsegurai/codemirror-theme-github-dark').githubDark;
+		CodeMirror: typeof import("svelte-codemirror-editor").default;
+		jsonLang: ReturnType<typeof import("@codemirror/lang-json").json>;
+		githubDark: typeof import("@fsegurai/codemirror-theme-github-dark").githubDark;
 	};
 
 	let editorPromise = $state<Promise<EditorBundle> | null>(null);
@@ -33,9 +33,9 @@
 	function ensureEditor(): Promise<EditorBundle> {
 		if (!editorPromise) {
 			editorPromise = Promise.all([
-				import('svelte-codemirror-editor'),
-				import('@codemirror/lang-json'),
-				import('@fsegurai/codemirror-theme-github-dark'),
+				import("svelte-codemirror-editor"),
+				import("@codemirror/lang-json"),
+				import("@fsegurai/codemirror-theme-github-dark"),
 			]).then(([cm, lang, theme]) => ({
 				CodeMirror: cm.default,
 				jsonLang: lang.json(),
@@ -52,22 +52,22 @@
 	});
 
 	const editorStyles: ThemeSpec = {
-		'&': {
-			height: '13rem',
-			maxHeight: '40vh',
-			fontSize: 'var(--text-xs)',
+		"&": {
+			height: "13rem",
+			maxHeight: "40vh",
+			fontSize: "var(--text-xs)",
 		},
-		'.cm-scroller': {
-			overflow: 'auto',
-			fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+		".cm-scroller": {
+			overflow: "auto",
+			fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
 		},
-		'.cm-content': {
-			padding: '0.5rem 0.25rem',
+		".cm-content": {
+			padding: "0.5rem 0.25rem",
 		},
 	};
 	const keybindings = [
 		{
-			key: 'Mod-Enter',
+			key: "Mod-Enter",
 			run: () => {
 				handleAdd();
 				return true;
@@ -78,7 +78,7 @@
 	let entryCount = $derived(countInputEntries(urlText));
 	let isJsonMode = $derived.by(() => {
 		const t = urlText.trim();
-		return t.startsWith('[') || t.startsWith('{');
+		return t.startsWith("[") || t.startsWith("{");
 	});
 	let hasJsonError = $derived.by(() => {
 		if (!isJsonMode) return false;
@@ -92,11 +92,11 @@
 
 	function appendInputText(incoming: string) {
 		const trimmed = incoming.trim();
-		if (!urlText.trim() || trimmed.startsWith('[') || trimmed.startsWith('{')) {
+		if (!urlText.trim() || trimmed.startsWith("[") || trimmed.startsWith("{")) {
 			urlText = incoming;
 			return;
 		}
-		const prefix = urlText.endsWith('\n') ? '' : '\n';
+		const prefix = urlText.endsWith("\n") ? "" : "\n";
 		urlText += `${prefix}${incoming}`;
 	}
 
@@ -104,11 +104,11 @@
 		try {
 			const clip = await readFromClipboard();
 			if (!clip.trim()) {
-				toast.info('Clipboard is empty');
+				toast.info("Clipboard is empty");
 				return;
 			}
 			appendInputText(clip);
-			toast.success('Pasted from clipboard');
+			toast.success("Pasted from clipboard");
 		} catch (err) {
 			toast.error(`Paste failed: ${formatError(err)}`);
 		}
@@ -119,11 +119,11 @@
 			const file = await loadLinksFromFile();
 			if (!file) return;
 			if (!file.content.trim()) {
-				toast.info('Selected file is empty');
+				toast.info("Selected file is empty");
 				return;
 			}
 			appendInputText(file.content);
-			toast.success('File loaded');
+			toast.success("File loaded");
 		} catch (err) {
 			toast.error(`Load failed: ${formatError(err)}`);
 		}
@@ -133,7 +133,7 @@
 		try {
 			urlText = JSON.stringify(JSON.parse(urlText), null, 2);
 		} catch {
-			toast.error('Invalid JSON syntax');
+			toast.error("Invalid JSON syntax");
 		}
 	}
 
@@ -147,7 +147,7 @@
 		if (res.added > 0) {
 			if (res.accessDenied === res.added) {
 				toast.info(
-					`${res.accessDenied} ${res.accessDenied === 1 ? 'link' : 'links'} flagged No access from earlier run`,
+					`${res.accessDenied} ${res.accessDenied === 1 ? "link" : "links"} flagged No access from earlier run`,
 				);
 			} else if (res.accessDenied > 0) {
 				toast.success(`Added ${res.added} to queue (${res.accessDenied} flagged No access)`);
@@ -156,19 +156,19 @@
 			}
 		}
 		if (res.duplicates > 0) {
-			toast.info(`Skipped ${res.duplicates} duplicate${res.duplicates === 1 ? '' : 's'}`);
+			toast.info(`Skipped ${res.duplicates} duplicate${res.duplicates === 1 ? "" : "s"}`);
 		}
 		if (res.invalid.length > 0) {
 			if (!isJsonMode) {
-				urlText = res.invalid.join('\n');
+				urlText = res.invalid.join("\n");
 			}
 			toast.error(
-				`Skipped ${res.invalid.length} invalid link${res.invalid.length === 1 ? '' : 's'}`,
+				`Skipped ${res.invalid.length} invalid link${res.invalid.length === 1 ? "" : "s"}`,
 			);
 			return;
 		}
 
-		urlText = '';
+		urlText = "";
 		open = false;
 	}
 </script>
@@ -205,7 +205,7 @@
 					{/if}
 					<Badge variant="secondary" class="tabular-nums">
 						{entryCount}
-						{entryCount === 1 ? 'item' : 'items'}
+						{entryCount === 1 ? "item" : "items"}
 					</Badge>
 				</div>
 			</div>
@@ -218,9 +218,9 @@
 					<div
 						id="url-lines"
 						class={cn(
-							'border-input bg-background focus-within:border-ring focus-within:ring-ring/50 overflow-hidden rounded-md border shadow-xs transition focus-within:ring-3',
+							"border-input bg-background focus-within:border-ring focus-within:ring-ring/50 overflow-hidden rounded-md border shadow-xs transition focus-within:ring-3",
 							hasJsonError &&
-								'border-destructive focus-within:border-destructive focus-within:ring-destructive/20',
+								"border-destructive focus-within:border-destructive focus-within:ring-destructive/20",
 						)}
 					>
 						{#if editorPromise}
@@ -232,7 +232,7 @@
 								<editor.CodeMirror
 									bind:value={urlText}
 									lang={isJsonMode ? editor.jsonLang : undefined}
-									theme={mode.current === 'dark' ? editor.githubDark : undefined}
+									theme={mode.current === "dark" ? editor.githubDark : undefined}
 									nodebounce
 									lineWrapping
 									lineNumbers
@@ -251,7 +251,7 @@
 		</div>
 
 		<Dialog.Footer class="shrink-0 sm:justify-between">
-			<Button variant="ghost" disabled={!urlText.trim()} onclick={() => (urlText = '')}>
+			<Button variant="ghost" disabled={!urlText.trim()} onclick={() => (urlText = "")}>
 				Clear
 			</Button>
 			<Button disabled={entryCount === 0 || hasJsonError} onclick={handleAdd}>Add</Button>

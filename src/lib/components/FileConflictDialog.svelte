@@ -1,17 +1,17 @@
 <script lang="ts">
-	import { toast } from 'svelte-sonner';
-	import { checkOutputConflict } from '$lib/api/tauri';
-	import FormatMenuAddon from '$lib/components/FormatMenuAddon.svelte';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
-	import * as Dialog from '$lib/components/ui/dialog';
-	import * as Field from '$lib/components/ui/field';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import { Spinner } from '$lib/components/ui/spinner';
-	import { isDocumentFormat, splitTitleAndFormat } from '$lib/formats';
-	import { formatError } from '$lib/utils';
-	import type { FileConflictDecision, FileConflictPrompt, OutputFormat } from '$lib/types';
+	import { toast } from "svelte-sonner";
+	import { checkOutputConflict } from "$lib/api/tauri";
+	import FormatMenuAddon from "$lib/components/FormatMenuAddon.svelte";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button } from "$lib/components/ui/button";
+	import { Checkbox } from "$lib/components/ui/checkbox";
+	import * as Dialog from "$lib/components/ui/dialog";
+	import * as Field from "$lib/components/ui/field";
+	import * as InputGroup from "$lib/components/ui/input-group";
+	import { Spinner } from "$lib/components/ui/spinner";
+	import { isDocumentFormat, splitTitleAndFormat } from "$lib/formats";
+	import { formatError } from "$lib/utils";
+	import type { FileConflictDecision, FileConflictPrompt, OutputFormat } from "$lib/types";
 
 	interface Props {
 		prompt: FileConflictPrompt | null;
@@ -21,21 +21,21 @@
 
 	let { prompt, pendingCount = 0, onResolve }: Props = $props();
 
-	let customStem = $state('');
-	let selectedFormat = $state<OutputFormat>('mp4');
+	let customStem = $state("");
+	let selectedFormat = $state<OutputFormat>("mp4");
 	let rememberChoice = $state(false);
 	let customExists = $state(false);
 	let checking = $state(false);
 	let busy = $state(false);
-	let lastPromptKey = '';
+	let lastPromptKey = "";
 	let checkSeq = 0;
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 	let parsedPromptName = $derived(prompt ? splitTitleAndFormat(prompt.filename) : null);
-	let promptFormat = $derived<OutputFormat>(parsedPromptName?.format ?? 'mp4');
+	let promptFormat = $derived<OutputFormat>(parsedPromptName?.format ?? "mp4");
 	let isDocument = $derived(isDocumentFormat(promptFormat));
-	let suggestedStem = $derived(prompt ? splitTitleAndFormat(prompt.suggestedName).stem : '');
-	let originalStem = $derived(parsedPromptName?.stem ?? '');
+	let suggestedStem = $derived(prompt ? splitTitleAndFormat(prompt.suggestedName).stem : "");
+	let originalStem = $derived(parsedPromptName?.stem ?? "");
 	let trimmedStem = $derived(customStem.trim());
 	let matchesOriginal = $derived(
 		Boolean(
@@ -55,9 +55,9 @@
 
 	$effect(() => {
 		if (!prompt) {
-			lastPromptKey = '';
-			customStem = '';
-			selectedFormat = 'mp4';
+			lastPromptKey = "";
+			customStem = "";
+			selectedFormat = "mp4";
 			rememberChoice = false;
 			customExists = false;
 			checking = false;
@@ -72,7 +72,7 @@
 			const parsed = splitTitleAndFormat(prompt.filename);
 			const parsedSuggested = splitTitleAndFormat(prompt.suggestedName);
 			customStem = parsedSuggested.stem || parsed.stem;
-			selectedFormat = parsed.format ?? 'mp4';
+			selectedFormat = parsed.format ?? "mp4";
 			rememberChoice = false;
 			customExists = false;
 			checking = false;
@@ -134,7 +134,7 @@
 		if (!prompt || busy) return;
 		busy = true;
 		const shouldRemember =
-			rememberChoice && (decision.action === 'overwrite' || decision.action === 'increment');
+			rememberChoice && (decision.action === "overwrite" || decision.action === "increment");
 		try {
 			await onResolve(decision, shouldRemember);
 			rememberChoice = false;
@@ -149,7 +149,7 @@
 		if (!trimmedStem || busy) return;
 		if (debounceTimer) clearTimeout(debounceTimer);
 		if (isSuggestedUntouched) {
-			await submitDecision({ action: 'increment' });
+			await submitDecision({ action: "increment" });
 			return;
 		}
 		if (matchesOriginal) {
@@ -158,7 +158,7 @@
 		}
 		const exists = await verifyStem(trimmedStem, selectedFormat);
 		if (exists) return;
-		await submitDecision({ action: 'custom', name: `${trimmedStem}.${selectedFormat}` });
+		await submitDecision({ action: "custom", name: `${trimmedStem}.${selectedFormat}` });
 	}
 </script>
 
@@ -166,7 +166,7 @@
 	open={prompt !== null}
 	onOpenChange={(nextOpen) => {
 		if (!nextOpen && prompt && !busy) {
-			void submitDecision({ action: 'cancel' });
+			void submitDecision({ action: "cancel" });
 		}
 	}}
 >
@@ -192,10 +192,10 @@
 						bind:value={customStem}
 						disabled={busy}
 						aria-invalid={hasConflict || undefined}
-						placeholder={suggestedStem || 'Filename'}
+						placeholder={suggestedStem || "Filename"}
 						oninput={scheduleCheck}
 						onkeydown={(e) => {
-							if (e.key === 'Enter' && canSave) {
+							if (e.key === "Enter" && canSave) {
 								e.preventDefault();
 								void handlePrimarySave();
 							}
@@ -238,7 +238,7 @@
 			<Button
 				variant="ghost"
 				disabled={busy}
-				onclick={() => void submitDecision({ action: 'cancel' })}
+				onclick={() => void submitDecision({ action: "cancel" })}
 			>
 				Skip
 			</Button>
@@ -247,7 +247,7 @@
 				<Button
 					variant="destructive"
 					disabled={busy}
-					onclick={() => void submitDecision({ action: 'overwrite' })}
+					onclick={() => void submitDecision({ action: "overwrite" })}
 				>
 					Overwrite
 				</Button>
@@ -255,7 +255,7 @@
 					{#if busy}
 						<Spinner data-icon="inline-start" />
 					{/if}
-					{isSuggestedUntouched ? 'Keep both' : 'Save'}
+					{isSuggestedUntouched ? "Keep both" : "Save"}
 				</Button>
 			</div>
 		</Dialog.Footer>

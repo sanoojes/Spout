@@ -1,6 +1,6 @@
-import type { Metadata } from 'next';
-import { HomePage } from '@/components/home-page';
-import { appDescription, appName, releasesUrl, siteUrl } from '@/lib/shared';
+import type { Metadata } from "next";
+import { HomePage } from "@/components/home-page";
+import { appDescription, appName, releasesUrl, siteUrl } from "@/lib/shared";
 
 export const metadata: Metadata = {
   alternates: {
@@ -9,19 +9,19 @@ export const metadata: Metadata = {
 };
 
 const jsonLd = JSON.stringify({
-  '@context': 'https://schema.org',
-  '@type': 'SoftwareApplication',
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
   name: appName,
-  applicationCategory: 'UtilitiesApplication',
-  operatingSystem: 'Linux, Windows, macOS',
+  applicationCategory: "UtilitiesApplication",
+  operatingSystem: "Linux, Windows, macOS",
   description: appDescription,
   url: siteUrl,
   downloadUrl: releasesUrl,
-  license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  license: "https://www.gnu.org/licenses/gpl-3.0.html",
   offers: {
-    '@type': 'Offer',
-    price: '0',
-    priceCurrency: 'USD',
+    "@type": "Offer",
+    price: "0",
+    priceCurrency: "USD",
   },
 });
 

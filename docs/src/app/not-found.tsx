@@ -1,12 +1,12 @@
-import type { Metadata } from 'next';
-import Link from 'fumadocs-core/link';
-import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { homeOptions } from '@/lib/layout.shared';
-import { docLinks } from '@/lib/shared';
+import type { Metadata } from "next";
+import Link from "fumadocs-core/link";
+import { HomeLayout } from "fumadocs-ui/layouts/home";
+import { homeOptions } from "@/lib/layout.shared";
+import { docLinks } from "@/lib/shared";
 
 export const metadata: Metadata = {
-  title: '404',
-  description: 'Page not found.',
+  title: "404",
+  description: "Page not found.",
   robots: {
     index: false,
     follow: false,

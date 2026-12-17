@@ -1,26 +1,26 @@
 <script lang="ts">
-	import ArrowDownIcon from '@lucide/svelte/icons/arrow-down';
-	import ArrowUpIcon from '@lucide/svelte/icons/arrow-up';
-	import FolderSearchIcon from '@lucide/svelte/icons/folder-search';
-	import ListVideoIcon from '@lucide/svelte/icons/list-video';
-	import PlusIcon from '@lucide/svelte/icons/plus';
+	import ArrowDownIcon from "@lucide/svelte/icons/arrow-down";
+	import ArrowUpIcon from "@lucide/svelte/icons/arrow-up";
+	import FolderSearchIcon from "@lucide/svelte/icons/folder-search";
+	import ListVideoIcon from "@lucide/svelte/icons/list-video";
+	import PlusIcon from "@lucide/svelte/icons/plus";
 	import {
 		createTable,
 		FlexRender,
 		type RowSelectionState,
 		type SortingState,
-	} from '@tanstack/svelte-table';
-	import { createVirtualizer } from '@tanstack/svelte-virtual';
-	import { tick } from 'svelte';
-	import { get } from 'svelte/store';
-	import { toast } from 'svelte-sonner';
-	import { ensureOutputDir, openSystemPath } from '$lib/api/tauri';
-	import QueueActionsCell from '$lib/components/QueueActionsCell.svelte';
-	import QueueNameCell from '$lib/components/QueueNameCell.svelte';
-	import QueueProgressCell from '$lib/components/QueueProgressCell.svelte';
-	import QueueRowContextMenu from '$lib/components/QueueRowContextMenu.svelte';
-	import QueueStatusCell from '$lib/components/QueueStatusCell.svelte';
-	import QueueToolbar from '$lib/components/QueueToolbar.svelte';
+	} from "@tanstack/svelte-table";
+	import { createVirtualizer } from "@tanstack/svelte-virtual";
+	import { tick } from "svelte";
+	import { get } from "svelte/store";
+	import { toast } from "svelte-sonner";
+	import { ensureOutputDir, openSystemPath } from "$lib/api/tauri";
+	import QueueActionsCell from "$lib/components/QueueActionsCell.svelte";
+	import QueueNameCell from "$lib/components/QueueNameCell.svelte";
+	import QueueProgressCell from "$lib/components/QueueProgressCell.svelte";
+	import QueueRowContextMenu from "$lib/components/QueueRowContextMenu.svelte";
+	import QueueStatusCell from "$lib/components/QueueStatusCell.svelte";
+	import QueueToolbar from "$lib/components/QueueToolbar.svelte";
 	import {
 		createQueueColumns,
 		queueFeatures,
@@ -30,14 +30,14 @@
 		sortQueueItemIds,
 		type StatusCounts,
 		type StatusFilterKey,
-	} from '$lib/components/queue-table';
-	import { Button } from '$lib/components/ui/button';
-	import { Checkbox } from '$lib/components/ui/checkbox';
-	import * as Empty from '$lib/components/ui/empty';
-	import * as Table from '$lib/components/ui/table';
-	import { splitTitleAndFormat } from '$lib/formats';
-	import { cn, formatError } from '$lib/utils';
-	import type { OutputFormat, QueueLinkDisplay, VideoItem, VideoStatus } from '$lib/types';
+	} from "$lib/components/queue-table";
+	import { Button } from "$lib/components/ui/button";
+	import { Checkbox } from "$lib/components/ui/checkbox";
+	import * as Empty from "$lib/components/ui/empty";
+	import * as Table from "$lib/components/ui/table";
+	import { splitTitleAndFormat } from "$lib/formats";
+	import { cn, formatError } from "$lib/utils";
+	import type { OutputFormat, QueueLinkDisplay, VideoItem, VideoStatus } from "$lib/types";
 
 	interface Props {
 		items: VideoItem[];
@@ -90,7 +90,7 @@
 	}: Props = $props();
 
 	let editingId = $state<number | null>(null);
-	let editingValue = $state('');
+	let editingValue = $state("");
 	let highlightedId = $state<number | null>(null);
 	let highlightTimer: ReturnType<typeof setTimeout> | null = null;
 	let shiftPressed = false;
@@ -157,13 +157,13 @@
 			},
 		},
 		onSortingChange: (updater) => {
-			const next = typeof updater === 'function' ? updater(sorting) : updater;
+			const next = typeof updater === "function" ? updater(sorting) : updater;
 			sorting = next;
 			pinnedOrderIds = sortQueueItemIds(items, next);
 		},
 		enableRowSelection: (row) => !isRowActive(row.original.status),
-		globalFilterFn: 'includesString',
-		getColumnCanGlobalFilter: (column) => column.id === 'name' || column.id === 'status',
+		globalFilterFn: "includesString",
+		getColumnCanGlobalFilter: (column) => column.id === "name" || column.id === "status",
 	});
 
 	const rows = $derived(table.getRowModel().rows);
@@ -188,12 +188,12 @@
 			getItemKey: (index) => currentRows[index]?.id ?? index,
 		});
 	});
-	const globalFilter = $derived(String(table.atoms.globalFilter.get() ?? ''));
+	const globalFilter = $derived(String(table.atoms.globalFilter.get() ?? ""));
 	const columnFilters = $derived(table.atoms.columnFilters.get() ?? []);
 	const rowSelection = $derived(table.atoms.rowSelection.get() ?? {});
 
 	const statusFilters = $derived.by((): StatusFilterKey[] => {
-		const found = columnFilters.find((f) => f.id === 'status');
+		const found = columnFilters.find((f) => f.id === "status");
 		return Array.isArray(found?.value) ? (found.value as StatusFilterKey[]) : [];
 	});
 
@@ -204,11 +204,11 @@
 		let done = 0;
 		let failed = 0;
 		for (const item of items) {
-			if (item.status === 'downloading' || item.status === 'extracting') active += 1;
-			else if (item.status === 'queued') queued += 1;
-			else if (item.status === 'idle' || item.status === 'stopped') pending += 1;
-			else if (item.status === 'completed') done += 1;
-			else if (item.status === 'failed') failed += 1;
+			if (item.status === "downloading" || item.status === "extracting") active += 1;
+			else if (item.status === "queued") queued += 1;
+			else if (item.status === "idle" || item.status === "stopped") pending += 1;
+			else if (item.status === "completed") done += 1;
+			else if (item.status === "failed") failed += 1;
 		}
 		return {
 			all: items.length,
@@ -228,7 +228,7 @@
 	);
 
 	function isRowActive(status: VideoStatus): boolean {
-		return status === 'extracting' || status === 'downloading';
+		return status === "extracting" || status === "downloading";
 	}
 
 	function startEdit(item: VideoItem) {
@@ -247,18 +247,18 @@
 		if (parsed.stem && parsed.stem !== baseStem) {
 			onRename(item.id, parsed.stem);
 		} else if (item.customTitle) {
-			onRename(item.id, '');
+			onRename(item.id, "");
 		}
 		editingId = null;
 	}
 
 	function setStatusFilters(next: StatusFilterKey[]) {
-		table.getColumn('status')?.setFilterValue(next.length === 0 ? undefined : next);
+		table.getColumn("status")?.setFilterValue(next.length === 0 ? undefined : next);
 	}
 
 	function resetFilters() {
-		table.setGlobalFilter('');
-		table.getColumn('status')?.setFilterValue(undefined);
+		table.setGlobalFilter("");
+		table.getColumn("status")?.setFilterValue(undefined);
 	}
 
 	function highlightRow(id: number) {
@@ -281,7 +281,7 @@
 			idx = rows.findIndex((r) => r.original.id === id);
 		}
 		if (idx === -1) return;
-		get(rowVirtualizer).scrollToIndex(idx, { align: 'center', behavior: 'smooth' });
+		get(rowVirtualizer).scrollToIndex(idx, { align: "center", behavior: "smooth" });
 		highlightRow(id);
 	}
 
@@ -329,11 +329,11 @@
 	}
 
 	const columnClasses: Record<string, string> = {
-		select: 'w-9 sm:w-10 shrink-0 justify-center',
-		name: 'min-w-0 flex-1',
-		status: 'w-20 sm:w-28 md:w-32 shrink-0',
-		progress: 'hidden sm:flex sm:w-44 md:w-56 lg:w-64 shrink-0',
-		actions: 'w-20 sm:w-24 shrink-0 justify-end text-right',
+		select: "w-9 sm:w-10 shrink-0 justify-center",
+		name: "min-w-0 flex-1",
+		status: "w-20 sm:w-28 md:w-32 shrink-0",
+		progress: "hidden sm:flex sm:w-44 md:w-56 lg:w-64 shrink-0",
+		actions: "w-20 sm:w-24 shrink-0 justify-end text-right",
 	};
 </script>
 
@@ -369,14 +369,14 @@
 	<Button
 		variant="ghost"
 		size="sm"
-		class={cn('-ml-2 px-2', sorted ? 'text-foreground' : 'text-muted-foreground')}
+		class={cn("-ml-2 px-2", sorted ? "text-foreground" : "text-muted-foreground")}
 		data-sorted={sorted}
 		onclick={header.column.getToggleSortingHandler()}
 	>
 		{label}
-		{#if sorted === 'asc'}
+		{#if sorted === "asc"}
 			<ArrowUpIcon data-icon="inline-end" />
-		{:else if sorted === 'desc'}
+		{:else if sorted === "desc"}
 			<ArrowDownIcon data-icon="inline-end" />
 		{/if}
 	</Button>
@@ -472,11 +472,11 @@
 				class="bg-card relative max-h-full overflow-x-hidden overflow-y-auto rounded-lg border"
 			>
 				<table class="grid w-full caption-bottom text-sm">
-					<Table.Header class={cn('bg-card sticky top-0 z-10 grid border-b select-none')}>
+					<Table.Header class={cn("bg-card sticky top-0 z-10 grid border-b select-none")}>
 						{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
-							<Table.Row class={cn('flex w-full items-center border-b-0 hover:bg-transparent')}>
+							<Table.Row class={cn("flex w-full items-center border-b-0 hover:bg-transparent")}>
 								{#each headerGroup.headers as header (header.id)}
-									<Table.Head class={cn('flex items-center', columnClasses[header.column.id])}>
+									<Table.Head class={cn("flex items-center", columnClasses[header.column.id])}>
 										{#if !header.isPlaceholder}
 											<FlexRender {header} />
 										{/if}
@@ -487,11 +487,11 @@
 					</Table.Header>
 
 					{#if rows.length === 0}
-						<Table.Body class={cn('grid')}>
+						<Table.Body class={cn("grid")}>
 							<Table.Row
-								class={cn('flex w-full items-center justify-center border-0 hover:bg-transparent')}
+								class={cn("flex w-full items-center justify-center border-0 hover:bg-transparent")}
 							>
-								<Table.Cell colspan={columns.length} class={cn('w-full p-0')}>
+								<Table.Cell colspan={columns.length} class={cn("w-full p-0")}>
 									<Empty.Root class="border-0 py-10">
 										<Empty.Header>
 											<Empty.Title class="text-sm">No matching items</Empty.Title>
@@ -508,7 +508,7 @@
 						</Table.Body>
 					{:else}
 						<Table.Body
-							class={cn('relative grid')}
+							class={cn("relative grid")}
 							style="height: {$rowVirtualizer.getTotalSize()}px;"
 						>
 							{#each $rowVirtualizer.getVirtualItems() as virtualRow (virtualRow.key)}
@@ -536,7 +536,7 @@
 										onRemove={() => removeRowAndPrune(item.id)}
 									>
 										{#each row.getAllCells() as cell (cell.id)}
-											<Table.Cell class={cn('flex items-center', columnClasses[cell.column.id])}>
+											<Table.Cell class={cn("flex items-center", columnClasses[cell.column.id])}>
 												<FlexRender {cell} />
 											</Table.Cell>
 										{/each}

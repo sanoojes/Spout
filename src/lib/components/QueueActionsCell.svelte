@@ -1,31 +1,31 @@
 <script lang="ts">
-	import CopyIcon from '@lucide/svelte/icons/copy';
-	import EllipsisVerticalIcon from '@lucide/svelte/icons/ellipsis-vertical';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import FileVideoIcon from '@lucide/svelte/icons/file-video';
-	import PencilIcon from '@lucide/svelte/icons/pencil';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
-	import RotateCwIcon from '@lucide/svelte/icons/rotate-cw';
-	import SkipForwardIcon from '@lucide/svelte/icons/skip-forward';
-	import SquareIcon from '@lucide/svelte/icons/square';
-	import Trash2Icon from '@lucide/svelte/icons/trash-2';
+	import CopyIcon from "@lucide/svelte/icons/copy";
+	import EllipsisVerticalIcon from "@lucide/svelte/icons/ellipsis-vertical";
+	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+	import FileVideoIcon from "@lucide/svelte/icons/file-video";
+	import PencilIcon from "@lucide/svelte/icons/pencil";
+	import PlayIcon from "@lucide/svelte/icons/play";
+	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
+	import RotateCwIcon from "@lucide/svelte/icons/rotate-cw";
+	import SkipForwardIcon from "@lucide/svelte/icons/skip-forward";
+	import SquareIcon from "@lucide/svelte/icons/square";
+	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 	import {
 		copyErrorMessage,
 		copyVideoLink,
 		openVideoFile,
-	} from '$lib/components/queue-row-actions';
-	import { Button } from '$lib/components/ui/button';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	} from "$lib/components/queue-row-actions";
+	import { Button } from "$lib/components/ui/button";
+	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+	import * as Tooltip from "$lib/components/ui/tooltip";
 	import {
 		AUDIO_FORMAT_OPTIONS,
 		TRANSCRIPT_FORMAT_OPTIONS,
 		VIDEO_FORMAT_OPTIONS,
 		formatLabel,
 		isDocumentItem,
-	} from '$lib/formats';
-	import type { OutputFormat, VideoItem } from '$lib/types';
+	} from "$lib/formats";
+	import type { OutputFormat, VideoItem } from "$lib/types";
 
 	interface Props {
 		item: VideoItem;
@@ -55,7 +55,7 @@
 		onRemove,
 	}: Props = $props();
 
-	let formatSelection = $derived(item.outputFormat ?? 'default');
+	let formatSelection = $derived(item.outputFormat ?? "default");
 	let isDocument = $derived(isDocumentItem(item));
 </script>
 
@@ -71,7 +71,7 @@
 			</Tooltip.Trigger>
 			<Tooltip.Content>Stop</Tooltip.Content>
 		</Tooltip.Root>
-	{:else if item.status === 'completed' && item.outputPath}
+	{:else if item.status === "completed" && item.outputPath}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
@@ -88,7 +88,7 @@
 			</Tooltip.Trigger>
 			<Tooltip.Content>Open file</Tooltip.Content>
 		</Tooltip.Root>
-	{:else if item.status === 'queued'}
+	{:else if item.status === "queued"}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
@@ -99,7 +99,7 @@
 			</Tooltip.Trigger>
 			<Tooltip.Content>Unqueue</Tooltip.Content>
 		</Tooltip.Root>
-	{:else if item.status === 'idle'}
+	{:else if item.status === "idle"}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
@@ -110,7 +110,7 @@
 			</Tooltip.Trigger>
 			<Tooltip.Content>Start</Tooltip.Content>
 		</Tooltip.Root>
-	{:else if item.status === 'failed' || item.status === 'stopped'}
+	{:else if item.status === "failed" || item.status === "stopped"}
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
@@ -142,22 +142,22 @@
 						<SquareIcon />
 						Stop
 					</DropdownMenu.Item>
-				{:else if item.status === 'queued'}
+				{:else if item.status === "queued"}
 					<DropdownMenu.Item onclick={onStop}>
 						<SquareIcon />
 						Unqueue
 					</DropdownMenu.Item>
-				{:else if item.status === 'idle'}
+				{:else if item.status === "idle"}
 					<DropdownMenu.Item onclick={onStart}>
 						<PlayIcon />
 						Start
 					</DropdownMenu.Item>
-				{:else if item.status === 'failed' || item.status === 'stopped'}
+				{:else if item.status === "failed" || item.status === "stopped"}
 					<DropdownMenu.Item onclick={onRetry}>
 						<RotateCwIcon />
 						Retry
 					</DropdownMenu.Item>
-					{#if item.status === 'failed'}
+					{#if item.status === "failed"}
 						{#if item.accessDenied}
 							<DropdownMenu.Item onclick={() => onToggleSkipOnStartAll(false)}>
 								<RotateCcwIcon />
@@ -166,13 +166,13 @@
 						{:else}
 							<DropdownMenu.Item onclick={() => onToggleSkipOnStartAll(!item.skipOnStartAll)}>
 								<SkipForwardIcon />
-								{item.skipOnStartAll ? 'Include in Start All' : 'Skip on Start All'}
+								{item.skipOnStartAll ? "Include in Start All" : "Skip on Start All"}
 							</DropdownMenu.Item>
 						{/if}
 					{/if}
 				{/if}
 
-				{#if item.status === 'completed'}
+				{#if item.status === "completed"}
 					{#if item.outputPath}
 						<DropdownMenu.Item onclick={() => openVideoFile(item.outputPath)}>
 							<ExternalLinkIcon />
@@ -195,7 +195,7 @@
 						Copy error
 					</DropdownMenu.Item>
 				{:else if item.warning}
-					<DropdownMenu.Item onclick={() => copyErrorMessage(item.warning ?? '', 'Warning')}>
+					<DropdownMenu.Item onclick={() => copyErrorMessage(item.warning ?? "", "Warning")}>
 						<CopyIcon />
 						Copy warning
 					</DropdownMenu.Item>
@@ -216,7 +216,7 @@
 								<DropdownMenu.RadioGroup
 									value={formatSelection}
 									onValueChange={(v) =>
-										onSetFormat(v === 'default' ? undefined : (v as OutputFormat))}
+										onSetFormat(v === "default" ? undefined : (v as OutputFormat))}
 								>
 									<DropdownMenu.RadioItem value="default">
 										Default ({formatLabel(defaultFormat)})

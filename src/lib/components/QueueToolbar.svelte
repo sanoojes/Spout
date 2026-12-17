@@ -1,24 +1,24 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
-	import EraserIcon from '@lucide/svelte/icons/eraser';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import EyeClosedIcon from '@lucide/svelte/icons/eye-closed';
-	import EyeIcon from '@lucide/svelte/icons/eye';
-	import EyeOffIcon from '@lucide/svelte/icons/eye-off';
-	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
-	import ListFilterIcon from '@lucide/svelte/icons/list-filter';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import SearchIcon from '@lucide/svelte/icons/search';
-	import Trash2Icon from '@lucide/svelte/icons/trash-2';
-	import XIcon from '@lucide/svelte/icons/x';
-	import type { StatusCounts, StatusFilterKey } from '$lib/components/queue-table';
-	import { Badge } from '$lib/components/ui/badge';
-	import { Button, type ButtonVariant } from '$lib/components/ui/button';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import * as Tooltip from '$lib/components/ui/tooltip';
-	import { cn } from '$lib/utils';
-	import type { QueueLinkDisplay } from '$lib/types';
+	import type { Component } from "svelte";
+	import EraserIcon from "@lucide/svelte/icons/eraser";
+	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
+	import EyeClosedIcon from "@lucide/svelte/icons/eye-closed";
+	import EyeIcon from "@lucide/svelte/icons/eye";
+	import EyeOffIcon from "@lucide/svelte/icons/eye-off";
+	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
+	import ListFilterIcon from "@lucide/svelte/icons/list-filter";
+	import PlayIcon from "@lucide/svelte/icons/play";
+	import SearchIcon from "@lucide/svelte/icons/search";
+	import Trash2Icon from "@lucide/svelte/icons/trash-2";
+	import XIcon from "@lucide/svelte/icons/x";
+	import type { StatusCounts, StatusFilterKey } from "$lib/components/queue-table";
+	import { Badge } from "$lib/components/ui/badge";
+	import { Button, type ButtonVariant } from "$lib/components/ui/button";
+	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+	import * as InputGroup from "$lib/components/ui/input-group";
+	import * as Tooltip from "$lib/components/ui/tooltip";
+	import { cn } from "$lib/utils";
+	import type { QueueLinkDisplay } from "$lib/types";
 
 	interface Props {
 		hasItems: boolean;
@@ -59,19 +59,19 @@
 	}: Props = $props();
 
 	let linkToggleLabel = $derived(
-		linkDisplay === 'show'
-			? 'Links: Shown (click to redact)'
-			: linkDisplay === 'redact'
-				? 'Links: Redacted (click to hide)'
-				: 'Links: Hidden (click to show)',
+		linkDisplay === "show"
+			? "Links: Shown (click to redact)"
+			: linkDisplay === "redact"
+				? "Links: Redacted (click to hide)"
+				: "Links: Hidden (click to show)",
 	);
 
 	const STATUS_OPTIONS: { value: StatusFilterKey; label: string; dotClass: string }[] = [
-		{ value: 'active', label: 'Active', dotClass: 'bg-signal' },
-		{ value: 'queued', label: 'Queued', dotClass: 'bg-signal/55' },
-		{ value: 'pending', label: 'Pending', dotClass: 'bg-muted-foreground/60' },
-		{ value: 'done', label: 'Done', dotClass: 'bg-positive' },
-		{ value: 'failed', label: 'Failed', dotClass: 'bg-destructive' },
+		{ value: "active", label: "Active", dotClass: "bg-signal" },
+		{ value: "queued", label: "Queued", dotClass: "bg-signal/55" },
+		{ value: "pending", label: "Pending", dotClass: "bg-muted-foreground/60" },
+		{ value: "done", label: "Done", dotClass: "bg-positive" },
+		{ value: "failed", label: "Failed", dotClass: "bg-destructive" },
 	];
 
 	let searchOpen = $state(false);
@@ -85,7 +85,7 @@
 	}
 
 	function closeSearch() {
-		if (globalFilter) onGlobalFilterChange('');
+		if (globalFilter) onGlobalFilterChange("");
 		searchOpen = false;
 	}
 
@@ -150,12 +150,12 @@
 						<Button
 							{...props}
 							size="sm"
-							variant={selectedOptions.length > 0 ? 'secondary' : 'outline'}
+							variant={selectedOptions.length > 0 ? "secondary" : "outline"}
 						>
 							<ListFilterIcon data-icon="inline-start" />
 							{#if selectedOptions.length === 1}
 								<span class="inline-flex items-center gap-2 pl-0.5">
-									<span class={cn('size-2 shrink-0 rounded-full', selectedOptions[0].dotClass)}
+									<span class={cn("size-2 shrink-0 rounded-full", selectedOptions[0].dotClass)}
 									></span>
 									<span>{selectedOptions[0].label}</span>
 								</span>
@@ -167,7 +167,7 @@
 										aria-label={`${selectedOptions.length} statuses active`}
 									>
 										{#each selectedOptions as opt (opt.value)}
-											<span class={cn('size-2 shrink-0 rounded-full', opt.dotClass)}></span>
+											<span class={cn("size-2 shrink-0 rounded-full", opt.dotClass)}></span>
 										{/each}
 									</span>
 								{/if}
@@ -190,7 +190,7 @@
 							>
 								<span class="flex flex-1 items-center justify-between gap-4 pr-1">
 									<span class="inline-flex items-center gap-2">
-										<span class={cn('size-2 shrink-0 rounded-full', opt.dotClass)}></span>
+										<span class={cn("size-2 shrink-0 rounded-full", opt.dotClass)}></span>
 										<span>{opt.label}</span>
 									</span>
 									<span class="text-muted-foreground text-xs tabular-nums">{count}</span>
@@ -227,7 +227,7 @@
 								if (!globalFilter.trim()) searchOpen = false;
 							}}
 							onkeydown={(e) => {
-								if (e.key === 'Escape') {
+								if (e.key === "Escape") {
 									e.preventDefault();
 									closeSearch();
 								}
@@ -266,13 +266,13 @@
 						<Button
 							{...props}
 							size="icon-sm"
-							variant={linkDisplay === 'show' ? 'outline' : 'secondary'}
+							variant={linkDisplay === "show" ? "outline" : "secondary"}
 							onclick={onCycleLinkDisplay}
 							aria-label={linkToggleLabel}
 						>
-							{#if linkDisplay === 'show'}
+							{#if linkDisplay === "show"}
 								<EyeIcon />
-							{:else if linkDisplay === 'redact'}
+							{:else if linkDisplay === "redact"}
 								<EyeClosedIcon />
 							{:else}
 								<EyeOffIcon />
@@ -293,28 +293,28 @@
 	<div class="flex shrink-0 items-center gap-2">
 		{#if signInPending}
 			{@render toolbarAction(
-				'Open browser',
+				"Open browser",
 				ExternalLinkIcon,
-				'outline',
+				"outline",
 				false,
 				onFocusBrowser,
-				'Open Chromium window for sign-in',
+				"Open Chromium window for sign-in",
 			)}
 		{/if}
 		{#if selectedCount > 0}
 			{@render toolbarAction(
-				'Start',
+				"Start",
 				PlayIcon,
-				'secondary',
+				"secondary",
 				false,
 				onStartSelected,
 				`Start ${selectedCount} selected`,
 				selectedCount,
 			)}
 			{@render toolbarAction(
-				'Remove',
+				"Remove",
 				Trash2Icon,
-				'destructive',
+				"destructive",
 				false,
 				onRemoveSelected,
 				`Remove ${selectedCount} selected`,
@@ -323,20 +323,20 @@
 		{/if}
 
 		{@render toolbarAction(
-			'Clear done',
+			"Clear done",
 			EraserIcon,
-			'ghost',
+			"ghost",
 			completedCount === 0,
 			onClearCompleted,
 		)}
 
 		{@render toolbarAction(
-			'Folder',
+			"Folder",
 			FolderOpenIcon,
-			'outline',
+			"outline",
 			false,
 			onOpenFolder,
-			'Open downloads folder',
+			"Open downloads folder",
 		)}
 	</div>
 </div>

@@ -2,31 +2,31 @@ pre-commit:
   parallel: true
   jobs:
     - name: oxfmt
-      glob: '*.{js,jsx,ts,tsx,mjs,svelte,mdx,md,css,html,json}'
+      glob: "*.{js,jsx,ts,tsx,mjs,svelte,mdx,md,css,html,json}"
       exclude:
-        - 'src/lib/components/ui/**'
-        - 'src-tauri/capabilities/**'
-        - 'src-tauri/permissions/**'
-        - 'AGENTS.md'
-        - 'CLAUDE.md'
-        - 'skills-lock.json'
-        - 'components.json'
+        - "src/lib/components/ui/**"
+        - "src-tauri/capabilities/**"
+        - "src-tauri/permissions/**"
+        - "AGENTS.md"
+        - "CLAUDE.md"
+        - "skills-lock.json"
+        - "components.json"
       run: bun --bun oxfmt --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
 
     - name: oxlint
-      glob: '*.{js,jsx,ts,tsx,mjs}'
+      glob: "*.{js,jsx,ts,tsx,mjs}"
       exclude:
-        - 'src/lib/components/ui/**'
+        - "src/lib/components/ui/**"
       run: bun --bun oxlint --deny-warnings {staged_files}
 
     - name: rustfmt
-      glob: 'src-tauri/**/*.rs'
+      glob: "src-tauri/**/*.rs"
       run: rustfmt --edition 2024 {staged_files}
       stage_fixed: true
 
     - name: clippy
-      glob: '{src-tauri/**/*.rs,Cargo.toml,src-tauri/Cargo.toml,Cargo.lock}'
+      glob: "{src-tauri/**/*.rs,Cargo.toml,src-tauri/Cargo.toml,Cargo.lock}"
       run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
 pre-push:

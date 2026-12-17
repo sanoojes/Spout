@@ -1,68 +1,68 @@
 {
-  "skills": {
-    "caveman": {
-      "commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
-      "computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31",
-      "skillPath": "skills/caveman/SKILL.md",
-      "source": "JuliusBrussee/caveman",
-      "sourceType": "github"
-    },
-    "fallow": {
-      "commit": "25f8d07a2413ecd1b008f811c4a1d786aa52891a",
-      "computedHash": "54b68005890e24151da70436c8c8bf43076f578feffd77918aa65e5e569c1782",
-      "skillPath": "fallow/skills/fallow/SKILL.md",
-      "source": "fallow-rs/fallow-skills",
-      "sourceType": "github"
-    },
-    "fallow-review": {
-      "commit": "25f8d07a2413ecd1b008f811c4a1d786aa52891a",
-      "computedHash": "10833a3aa6fa0c3be421230afb7f891bb8d07e6b93d184390a8f6808d766bb26",
-      "skillPath": "fallow/skills/fallow-review/SKILL.md",
-      "source": "fallow-rs/fallow-skills",
-      "sourceType": "github"
-    },
-    "fumadocs": {
-      "commit": "ab15a7c710dfcf41dd226bdcf0631899ce0a1865",
-      "computedHash": "4ae8b79070379394e8025da055f39830bd9f2eab589b0c0e28f3f57965e4706b",
-      "skillPath": "skills/fumadocs/SKILL.md",
-      "source": "fuma-nama/fumadocs",
-      "sourceType": "github"
-    },
-    "rust-best-practices": {
-      "commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
-      "computedHash": "7e12e68aa50152eb7ba9ea1f88ca5380c846ea0175f8ab6788bb79b7faf12ca0",
-      "skillPath": "skills/rust-best-practices/SKILL.md",
-      "source": "apollographql/skills",
-      "sourceType": "github"
-    },
-    "shadcn-svelte": {
-      "commit": "7da90a37d6d55912dac175b6eac988e6830f0136",
-      "computedHash": "22a09d8fa8f7278d23467b167aed562b24810e1fee34da9cb2955375f8613cbf",
-      "skillPath": "skills/shadcn-svelte/SKILL.md",
-      "source": "huntabyte/shadcn-svelte",
-      "sourceType": "github"
-    },
-    "svelte-code-writer": {
-      "commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
-      "computedHash": "8eccb2e23091d482aeaca1c95db6c5aa34d055ac2d0c9797efbbecbe5a8e4fd0",
-      "skillPath": "tools/skills/svelte-code-writer/SKILL.md",
-      "source": "sveltejs/ai-tools",
-      "sourceType": "github"
-    },
-    "svelte-core-bestpractices": {
-      "commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
-      "computedHash": "32070b91f54f92dba3f6e1739d82bf944c14e7a4a75cfe609a59bf1117c34338",
-      "skillPath": "tools/skills/svelte-core-bestpractices/SKILL.md",
-      "source": "sveltejs/ai-tools",
-      "sourceType": "github"
-    },
-    "svelte-mcp-feedback": {
-      "commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
-      "computedHash": "f2b1f2873f394611c8c39567e982523c6dbf9a018125f92a3fb501eeca027248",
-      "skillPath": "tools/skills/svelte-mcp-feedback/SKILL.md",
-      "source": "sveltejs/ai-tools",
-      "sourceType": "github"
-    }
-  },
-  "version": 2
+	"skills": {
+		"caveman": {
+			"commit": "c5fea1e0b4f1a619f1c92f0ca5faa78d746bff97",
+			"computedHash": "b51af74aacdadbc3c2d6bb79f05db58dc521854b87f7ffabd48faf286a81ed31",
+			"skillPath": "skills/caveman/SKILL.md",
+			"source": "JuliusBrussee/caveman",
+			"sourceType": "github"
+		},
+		"fallow": {
+			"commit": "25f8d07a2413ecd1b008f811c4a1d786aa52891a",
+			"computedHash": "54b68005890e24151da70436c8c8bf43076f578feffd77918aa65e5e569c1782",
+			"skillPath": "fallow/skills/fallow/SKILL.md",
+			"source": "fallow-rs/fallow-skills",
+			"sourceType": "github"
+		},
+		"fallow-review": {
+			"commit": "25f8d07a2413ecd1b008f811c4a1d786aa52891a",
+			"computedHash": "10833a3aa6fa0c3be421230afb7f891bb8d07e6b93d184390a8f6808d766bb26",
+			"skillPath": "fallow/skills/fallow-review/SKILL.md",
+			"source": "fallow-rs/fallow-skills",
+			"sourceType": "github"
+		},
+		"fumadocs": {
+			"commit": "ab15a7c710dfcf41dd226bdcf0631899ce0a1865",
+			"computedHash": "4ae8b79070379394e8025da055f39830bd9f2eab589b0c0e28f3f57965e4706b",
+			"skillPath": "skills/fumadocs/SKILL.md",
+			"source": "fuma-nama/fumadocs",
+			"sourceType": "github"
+		},
+		"rust-best-practices": {
+			"commit": "7bb6475737811c4e20d6cee177d582b091ad44e0",
+			"computedHash": "7e12e68aa50152eb7ba9ea1f88ca5380c846ea0175f8ab6788bb79b7faf12ca0",
+			"skillPath": "skills/rust-best-practices/SKILL.md",
+			"source": "apollographql/skills",
+			"sourceType": "github"
+		},
+		"shadcn-svelte": {
+			"commit": "7da90a37d6d55912dac175b6eac988e6830f0136",
+			"computedHash": "22a09d8fa8f7278d23467b167aed562b24810e1fee34da9cb2955375f8613cbf",
+			"skillPath": "skills/shadcn-svelte/SKILL.md",
+			"source": "huntabyte/shadcn-svelte",
+			"sourceType": "github"
+		},
+		"svelte-code-writer": {
+			"commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
+			"computedHash": "8eccb2e23091d482aeaca1c95db6c5aa34d055ac2d0c9797efbbecbe5a8e4fd0",
+			"skillPath": "tools/skills/svelte-code-writer/SKILL.md",
+			"source": "sveltejs/ai-tools",
+			"sourceType": "github"
+		},
+		"svelte-core-bestpractices": {
+			"commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
+			"computedHash": "32070b91f54f92dba3f6e1739d82bf944c14e7a4a75cfe609a59bf1117c34338",
+			"skillPath": "tools/skills/svelte-core-bestpractices/SKILL.md",
+			"source": "sveltejs/ai-tools",
+			"sourceType": "github"
+		},
+		"svelte-mcp-feedback": {
+			"commit": "32e081d9b0e5f444bbdfda1cdad6a67a57275692",
+			"computedHash": "f2b1f2873f394611c8c39567e982523c6dbf9a018125f92a3fb501eeca027248",
+			"skillPath": "tools/skills/svelte-mcp-feedback/SKILL.md",
+			"source": "sveltejs/ai-tools",
+			"sourceType": "github"
+		}
+	},
+	"version": 2
 }

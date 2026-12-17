@@ -1,16 +1,16 @@
 <script lang="ts">
-	import type { Component } from 'svelte';
-	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
-	import ListXIcon from '@lucide/svelte/icons/list-x';
-	import PlayIcon from '@lucide/svelte/icons/play';
-	import PlusIcon from '@lucide/svelte/icons/plus';
-	import ScrollTextIcon from '@lucide/svelte/icons/scroll-text';
-	import SettingsIcon from '@lucide/svelte/icons/settings';
-	import SquareIcon from '@lucide/svelte/icons/square';
-	import { Button, type ButtonVariant } from '$lib/components/ui/button';
-	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
-	import { Separator } from '$lib/components/ui/separator';
-	import * as Tooltip from '$lib/components/ui/tooltip';
+	import type { Component } from "svelte";
+	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
+	import ListXIcon from "@lucide/svelte/icons/list-x";
+	import PlayIcon from "@lucide/svelte/icons/play";
+	import PlusIcon from "@lucide/svelte/icons/plus";
+	import ScrollTextIcon from "@lucide/svelte/icons/scroll-text";
+	import SettingsIcon from "@lucide/svelte/icons/settings";
+	import SquareIcon from "@lucide/svelte/icons/square";
+	import { Button, type ButtonVariant } from "$lib/components/ui/button";
+	import * as DropdownMenu from "$lib/components/ui/dropdown-menu";
+	import { Separator } from "$lib/components/ui/separator";
+	import * as Tooltip from "$lib/components/ui/tooltip";
 
 	interface Props {
 		canStart: boolean;
@@ -39,10 +39,10 @@
 	}: Props = $props();
 
 	let runningCount = $derived(activeCount + queuedCount);
-	let stopLabel = $derived(runningCount > 1 ? `Stop all (${runningCount})` : 'Stop');
+	let stopLabel = $derived(runningCount > 1 ? `Stop all (${runningCount})` : "Stop");
 	let stopAriaLabel = $derived.by(() => {
 		if (runningCount <= 1) {
-			return activeCount === 1 ? 'Stop current download' : 'Unqueue waiting download';
+			return activeCount === 1 ? "Stop current download" : "Unqueue waiting download";
 		}
 		if (activeCount > 0 && queuedCount > 0) {
 			return `Stop all (${activeCount} active, ${queuedCount} queued)`;
@@ -119,18 +119,18 @@
 	<div class="flex shrink-0 items-center gap-2">
 		<div class="flex items-center gap-1.5 sm:gap-2">
 			{@render responsiveAction(
-				'Add URLs',
+				"Add URLs",
 				PlusIcon,
-				canStart || canStop ? 'outline' : 'default',
+				canStart || canStop ? "outline" : "default",
 				onOpenAddUrls,
 			)}
 			{#if canStart}
 				{@render responsiveAction(
-					canStop ? 'Queue remaining' : 'Start queue',
+					canStop ? "Queue remaining" : "Start queue",
 					PlayIcon,
-					canStop ? 'secondary' : 'default',
+					canStop ? "secondary" : "default",
 					onStart,
-					canStop ? 'Add remaining items to queue' : 'Start queue',
+					canStop ? "Add remaining items to queue" : "Start queue",
 				)}
 			{/if}
 			{#if canStop}
@@ -139,7 +139,7 @@
 						{@render responsiveAction(
 							stopLabel,
 							SquareIcon,
-							'destructive',
+							"destructive",
 							onStopAll,
 							stopAriaLabel,
 						)}
@@ -171,7 +171,7 @@
 						</DropdownMenu.Root>
 					</div>
 				{:else}
-					{@render responsiveAction(stopLabel, SquareIcon, 'destructive', onStopAll, stopAriaLabel)}
+					{@render responsiveAction(stopLabel, SquareIcon, "destructive", onStopAll, stopAriaLabel)}
 				{/if}
 			{/if}
 		</div>
@@ -181,8 +181,8 @@
 		</div>
 
 		<div class="flex items-center gap-1">
-			{@render iconAction('Logs', ScrollTextIcon, onOpenLogs)}
-			{@render iconAction('Settings', SettingsIcon, onOpenSettings)}
+			{@render iconAction("Logs", ScrollTextIcon, onOpenLogs)}
+			{@render iconAction("Settings", SettingsIcon, onOpenSettings)}
 		</div>
 	</div>
 </header>

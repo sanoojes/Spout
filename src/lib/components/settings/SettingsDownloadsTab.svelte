@@ -1,24 +1,24 @@
 <script lang="ts">
-	import FolderOpenIcon from '@lucide/svelte/icons/folder-open';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
-	import XIcon from '@lucide/svelte/icons/x';
-	import { pickDirectory } from '$lib/api/tauri';
+	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
+	import InfoIcon from "@lucide/svelte/icons/info";
+	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+	import XIcon from "@lucide/svelte/icons/x";
+	import { pickDirectory } from "$lib/api/tauri";
 	import SettingsDropdown, {
 		type DropdownOption,
-	} from '$lib/components/settings/SettingsDropdown.svelte';
-	import * as Alert from '$lib/components/ui/alert';
-	import { Button } from '$lib/components/ui/button';
-	import * as Field from '$lib/components/ui/field';
-	import * as InputGroup from '$lib/components/ui/input-group';
-	import * as Select from '$lib/components/ui/select';
-	import { Switch } from '$lib/components/ui/switch';
+	} from "$lib/components/settings/SettingsDropdown.svelte";
+	import * as Alert from "$lib/components/ui/alert";
+	import { Button } from "$lib/components/ui/button";
+	import * as Field from "$lib/components/ui/field";
+	import * as InputGroup from "$lib/components/ui/input-group";
+	import * as Select from "$lib/components/ui/select";
+	import { Switch } from "$lib/components/ui/switch";
 	import {
 		AUDIO_FORMAT_OPTIONS,
 		TRANSCRIPT_FORMAT_OPTIONS,
 		VIDEO_FORMAT_OPTIONS,
 		formatLabel,
-	} from '$lib/formats';
+	} from "$lib/formats";
 	import type {
 		AppSettings,
 		ConflictMode,
@@ -27,7 +27,7 @@
 		OutputFormat,
 		SubtitleMode,
 		TranscriptSidecarFormat,
-	} from '$lib/types';
+	} from "$lib/types";
 
 	interface Props {
 		draft: AppSettings;
@@ -39,72 +39,72 @@
 	let { draft = $bindable(), defaultDownloadsDir, deps, onOpenEngine }: Props = $props();
 
 	const QUALITY_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'best', label: 'Best' },
-		{ value: '1080', label: '1080p' },
-		{ value: '720', label: '720p' },
-		{ value: '480', label: '480p' },
+		{ value: "best", label: "Best" },
+		{ value: "1080", label: "1080p" },
+		{ value: "720", label: "720p" },
+		{ value: "480", label: "480p" },
 	];
 
 	const SUBTITLE_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'embed', label: 'Embed' },
-		{ value: 'save', label: 'Save sidecar' },
-		{ value: 'off', label: 'Off' },
+		{ value: "embed", label: "Embed" },
+		{ value: "save", label: "Save sidecar" },
+		{ value: "off", label: "Off" },
 	];
 
 	const TRANSCRIPT_FORMAT_DROPDOWN: readonly DropdownOption[] = [
-		{ value: 'vtt', label: 'VTT (.vtt)' },
-		{ value: 'srt', label: 'SRT (.srt)' },
-		{ value: 'txt', label: 'Grouped (.txt)' },
-		{ value: 'json', label: 'RAW JSON (.json)' },
+		{ value: "vtt", label: "VTT (.vtt)" },
+		{ value: "srt", label: "SRT (.srt)" },
+		{ value: "txt", label: "Grouped (.txt)" },
+		{ value: "json", label: "RAW JSON (.json)" },
 	];
 
 	const CONFLICT_OPTIONS: readonly DropdownOption[] = [
-		{ value: 'ask', label: 'Ask' },
-		{ value: 'rename', label: 'Rename' },
-		{ value: 'overwrite', label: 'Overwrite' },
+		{ value: "ask", label: "Ask" },
+		{ value: "rename", label: "Rename" },
+		{ value: "overwrite", label: "Overwrite" },
 	];
 
 	const CONCURRENCY_OPTIONS: readonly DropdownOption[] = [
-		{ value: '1', label: '1' },
-		{ value: '2', label: '2' },
-		{ value: '3', label: '3' },
+		{ value: "1", label: "1" },
+		{ value: "2", label: "2" },
+		{ value: "3", label: "3" },
 	];
 
 	const RETRY_OPTIONS: readonly DropdownOption[] = [
-		{ value: '1', label: '1' },
-		{ value: '2', label: '2' },
-		{ value: '3', label: '3' },
-		{ value: '4', label: '4' },
+		{ value: "1", label: "1" },
+		{ value: "2", label: "2" },
+		{ value: "3", label: "3" },
+		{ value: "4", label: "4" },
 	];
 
 	let subtitleDescription = $derived.by(() => {
 		switch (draft.subtitles) {
-			case 'embed':
-				return 'Embeds SharePoint transcript into MP4, MOV, MKV, and WebM videos using FFmpeg';
-			case 'save':
-				return 'Saves SharePoint transcript alongside each video';
-			case 'off':
-				return 'Skip fetching SharePoint transcripts for videos';
+			case "embed":
+				return "Embeds SharePoint transcript into MP4, MOV, MKV, and WebM videos using FFmpeg";
+			case "save":
+				return "Saves SharePoint transcript alongside each video";
+			case "off":
+				return "Skip fetching SharePoint transcripts for videos";
 		}
 	});
 	let embedUnsupportedFormat = $derived(
-		draft.subtitles === 'embed' && (draft.outputFormat === 'avi' || draft.outputFormat === 'flv'),
+		draft.subtitles === "embed" && (draft.outputFormat === "avi" || draft.outputFormat === "flv"),
 	);
 	let showSpeakerNames = $derived(
-		draft.subtitles === 'embed' ||
-			(draft.subtitles === 'save' &&
-				draft.transcriptFormat !== 'txt' &&
-				draft.transcriptFormat !== 'json') ||
-			draft.outputFormat === 'vtt' ||
-			draft.outputFormat === 'srt',
+		draft.subtitles === "embed" ||
+			(draft.subtitles === "save" &&
+				draft.transcriptFormat !== "txt" &&
+				draft.transcriptFormat !== "json") ||
+			draft.outputFormat === "vtt" ||
+			draft.outputFormat === "srt",
 	);
 	let showGroupedTimestamps = $derived(
-		(draft.subtitles === 'save' && draft.transcriptFormat === 'txt') ||
-			draft.outputFormat === 'txt',
+		(draft.subtitles === "save" && draft.transcriptFormat === "txt") ||
+			draft.outputFormat === "txt",
 	);
 
 	async function browseOutputDir() {
-		const path = await pickDirectory('Select output folder');
+		const path = await pickDirectory("Select output folder");
 		if (path) draft.outputPath = path;
 	}
 </script>
@@ -119,13 +119,13 @@
 				<InputGroup.Input
 					id="out-dir"
 					bind:value={draft.outputPath}
-					placeholder={defaultDownloadsDir || 'Downloads/Spout Downloads'}
+					placeholder={defaultDownloadsDir || "Downloads/Spout Downloads"}
 				/>
 				<InputGroup.Addon align="inline-end">
 					{#if draft.outputPath.trim()}
 						<InputGroup.Button
 							size="icon-xs"
-							onclick={() => (draft.outputPath = '')}
+							onclick={() => (draft.outputPath = "")}
 							aria-label="Reset output folder"
 						>
 							<XIcon />
@@ -212,7 +212,7 @@
 			/>
 		</Field.Field>
 
-		{#if draft.subtitles === 'embed' && !deps.ffmpegOk}
+		{#if draft.subtitles === "embed" && !deps.ffmpegOk}
 			<Alert.Root variant="destructive">
 				<TriangleAlertIcon />
 				<Alert.Description>
@@ -233,7 +233,7 @@
 			</Alert.Root>
 		{/if}
 
-		{#if draft.subtitles === 'save'}
+		{#if draft.subtitles === "save"}
 			<Field.Field orientation="horizontal">
 				<Field.FieldContent>
 					<Field.FieldLabel id="tr-fmt-label">Transcript file format</Field.FieldLabel>
