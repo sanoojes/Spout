@@ -6,17 +6,17 @@ const workflowSteps = [
   {
     step: "01",
     title: "Local Auth",
-    description: "Chromium SSO and MFA saved locally.",
+    description: "Chromium SSO and MFA saved locally",
   },
   {
     step: "02",
     title: "Extraction",
-    description: "HTTP/2 DASH, yt-dlp, FFmpeg, transcripts, and PDFs.",
+    description: "HTTP/2 DASH, yt-dlp, FFmpeg, transcripts, and PDFs",
   },
   {
     step: "03",
     title: "Queue & Tray",
-    description: "Batches, folder imports, and background tray runs.",
+    description: "Batches, folder imports, and background tray runs",
   },
 ] as const;
 
@@ -84,7 +84,7 @@ export function HomePage() {
           </h1>
 
           <p className="text-fd-muted-foreground mt-4 max-w-[30rem] text-base leading-relaxed text-pretty">
-            Local Chromium auth, HTTP/2 DASH, yt-dlp, and FFmpeg.
+            Local Chromium auth, HTTP/2 DASH, yt-dlp, and FFmpeg
           </p>
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -120,7 +120,6 @@ export function HomePage() {
           <div className="border-fd-border bg-fd-card overflow-hidden rounded-xl border shadow-sm">
             <div className="border-fd-border bg-fd-muted/35 text-fd-muted-foreground flex items-center justify-between gap-2 border-b px-4 py-2.5 text-xs tabular-nums">
               <span className="text-fd-foreground font-medium">Queue</span>
-              <span>1 active · 1 queued · 2 done</span>
             </div>
 
             <div className="divide-fd-border divide-y">
@@ -137,7 +136,7 @@ export function HomePage() {
                       <span className="text-fd-foreground truncate text-sm font-medium">
                         {row.name}
                       </span>
-                      <span className="border-fd-border bg-fd-muted text-fd-muted-foreground shrink-0 rounded border px-1.5 py-0.5 font-mono text-[11px] leading-none">
+                      <span className="border-fd-border bg-fd-muted text-fd-muted-foreground shrink-0 rounded border px-1.5 py-0.5 font-mono text-xs leading-none">
                         {row.format}
                       </span>
                     </div>
@@ -165,7 +164,7 @@ export function HomePage() {
                             {row.progress}%
                           </span>
                         </div>
-                        <span className="text-fd-muted-foreground truncate font-mono text-[11px] tabular-nums">
+                        <span className="text-fd-muted-foreground truncate font-mono text-xs tabular-nums">
                           {row.detail}
                         </span>
                       </div>

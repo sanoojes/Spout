@@ -2,7 +2,11 @@
 	// This file is JSONC: fallow reads these comments; generic JSON tools may not.
 	"$schema": "https://raw.githubusercontent.com/fallow-rs/fallow/main/schema.json",
 	"entry": ["src/index.{ts,tsx,js,jsx}", "src/main.{ts,tsx,js,jsx}"],
-	"dynamicallyLoaded": ["docs/content/docs/**/*.mdx", "src-tauri/src/sharepoint/init_script.js"],
+	"dynamicallyLoaded": [
+		"docs/content/docs/**/*.mdx",
+		"docs/content/changelog/**/*.mdx",
+		"src-tauri/src/sharepoint/init_script.js"
+	],
 	"ignoreExports": [
 		{
 			"file": "src/lib/components/ui/*/index.ts",

@@ -8,6 +8,7 @@ export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://spout.sanoo
   "",
 );
 export const docsRoute = "/docs";
+export const changelogRoute = "/changelog";
 const docsImageRoute = "/og/docs";
 
 export const gitConfig = {

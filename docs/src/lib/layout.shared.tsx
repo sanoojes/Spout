@@ -1,5 +1,5 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { appName, docsRoute, gitConfig, releasesUrl } from "./shared";
+import { appName, changelogRoute, docsRoute, gitConfig, releasesUrl } from "./shared";
 
 export function SpoutLogo({ size = 20 }: { size?: number }) {
   return (
@@ -43,6 +43,11 @@ export function homeOptions(): BaseLayoutProps {
       {
         text: "Docs",
         url: docsRoute,
+        active: "nested-url",
+      },
+      {
+        text: "Changelog",
+        url: changelogRoute,
         active: "nested-url",
       },
       {

@@ -1,7 +1,8 @@
 import { llms, loader } from "fumadocs-core/source";
-import { docsRoute } from "./shared";
-import { defineDocs } from "fumadocs-mdx/macro";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
+import { defineCollections, defineDocs } from "fumadocs-mdx/macro";
+import { z } from "zod";
+import { changelogRoute, docsRoute } from "./shared";
 
 const docs = defineDocs({
   dir: "content/docs",
@@ -14,9 +15,24 @@ const docs = defineDocs({
   },
 });
 
+const changelog = defineCollections({
+  type: "doc",
+  dir: "content/changelog",
+  async: false,
+  schema: pageSchema.extend({
+    date: z.iso.date().or(z.date()),
+    version: z.string().optional(),
+  }),
+});
+
 // See https://fumadocs.dev/docs/headless/source-api for more info
 export const source = loader(docs.toFumadocsSource(), {
   baseUrl: docsRoute,
+  plugins: [],
+});
+
+export const changelogSource = loader(changelog.toFumadocsSource(), {
+  baseUrl: changelogRoute,
   plugins: [],
 });
 

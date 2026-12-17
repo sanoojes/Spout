@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/shared";
+import { changelogRoute, siteUrl } from "@/lib/shared";
 import { source } from "@/lib/source";
 
 export const dynamic = "force-static";
@@ -17,6 +17,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: siteUrl,
       changeFrequency: "weekly",
       priority: 1,
+    },
+    {
+      url: `${siteUrl}${changelogRoute}`,
+      changeFrequency: "weekly",
+      priority: 0.8,
     },
     ...docEntries,
   ];
