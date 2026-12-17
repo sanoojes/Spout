@@ -24,7 +24,7 @@ const queuePreview = [
   {
     name: "CS240 Lecture 09",
     format: "MP4",
-    url: "contoso.sharepoint.com/…/Lecture_09",
+    url: "<tenant>.sharepoint.com/…/Lecture_09",
     status: "Downloading",
     dotClass: "bg-fd-primary",
     progress: 68,
@@ -33,7 +33,7 @@ const queuePreview = [
   {
     name: "Week 04 Reading",
     format: "PDF",
-    url: "contoso.sharepoint.com/…/Week_04.pdf",
+    url: "<tenant>.sharepoint.com/…/Week_04.pdf",
     status: "Queued",
     dotClass: "bg-fd-primary/45",
     progress: 0,
@@ -42,7 +42,7 @@ const queuePreview = [
   {
     name: "Lab 02 Recording",
     format: "MP4",
-    url: "contoso.sharepoint.com/…/Lab_02",
+    url: "<tenant>.sharepoint.com/…/Lab_02",
     status: "Done",
     dotClass: "bg-emerald-600 dark:bg-emerald-400",
     progress: 100,
@@ -51,7 +51,7 @@ const queuePreview = [
   {
     name: "Seminar Transcript",
     format: "VTT",
-    url: "contoso.sharepoint.com/…/Seminar.vtt",
+    url: "<tenant>.sharepoint.com/…/Seminar.vtt",
     status: "Done",
     dotClass: "bg-emerald-600 dark:bg-emerald-400",
     progress: 100,

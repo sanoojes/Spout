@@ -10,8 +10,8 @@ Click **Add URLs** to open the queue input dialog, or **Import folder** from the
 Paste one `https://` SharePoint link per line, or load a `.txt` file with **Load file**. Press `Cmd+Enter` or `Ctrl+Enter` to submit.
 
 ```text
-https://contoso.sharepoint.com/:v:/s/team/EXampleVideoLink
-https://contoso.sharepoint.com/:b:/s/team/EXamplePdfDocument
+https://<tenant>.sharepoint.com/:v:/s/team/EXampleVideoLink
+https://<tenant>.sharepoint.com/:b:/s/team/EXamplePdfDocument
 ```
 
 URLs ending in `.pdf` automatically default to PDF output.
@@ -24,11 +24,11 @@ Paste a JSON object or array to set custom filenames and per-item output formats
 [
   {
     "filename": "Lecture 01.mp4",
-    "link": "https://contoso.sharepoint.com/:v:/s/team/EXampleVideo1"
+    "link": "https://<tenant>.sharepoint.com/:v:/s/team/EXampleVideo1"
   },
   {
     "title": "Lecture 02.m4a",
-    "url": "https://contoso.sharepoint.com/:v:/s/team/EXampleVideo2"
+    "url": "https://<tenant>.sharepoint.com/:v:/s/team/EXampleVideo2"
   }
 ]
 ```
