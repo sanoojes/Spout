@@ -1,10 +1,12 @@
+# $schema: https://lefthook.dev/schema.json
+# https://lefthook.dev/configuration/
+
 pre-commit:
   parallel: true
   jobs:
     - name: oxfmt
       glob: "*.{js,jsx,ts,tsx,mjs,svelte,mdx,md,css,html,json}"
       exclude:
-        - "src/lib/components/ui/**"
         - "src-tauri/capabilities/**"
         - "src-tauri/permissions/**"
         - "AGENTS.md"
@@ -16,8 +18,6 @@ pre-commit:
 
     - name: oxlint
       glob: "*.{js,jsx,ts,tsx,mjs}"
-      exclude:
-        - "src/lib/components/ui/**"
       run: bun --bun oxlint --deny-warnings {staged_files}
 
     - name: rustfmt
@@ -37,3 +37,23 @@ pre-push:
 
     - name: fallow
       run: bun --bun fallow dead-code --format json --quiet
+
+prepare-commit-msg:
+  skip:
+    - merge
+    - rebase
+  jobs:
+    - name: "commitizen"
+      interactive: true
+      run: |
+        if [ -s "{1}" ] && bunx commitlint --edit "{1}" > /dev/null 2>&1; then
+          exit 0
+        fi
+        bunx cz --hook
+      env:
+        LEFTHOOK: "0"
+
+commit-msg:
+  jobs:
+    - name: "commit message check"
+      run: bunx commitlint --edit "{1}"
