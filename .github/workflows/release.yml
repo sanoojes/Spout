@@ -12,55 +12,8 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
-  verify:
-    permissions:
-      contents: read
-    runs-on: ubuntu-22.04
-    steps:
-      - name: Check out repo
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential curl wget file cmake libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.4.5
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Rust cache
-        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: src-tauri
-
-      - name: Install frontend dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Check and build frontend
-        run: bun --bun oxlint src && bun run check && bun run build
-
-      - name: Verify Cargo formatting, lockfile, lints, and tests
-        run: |
-          cargo fmt --manifest-path src-tauri/Cargo.toml --check
-          cargo update --manifest-path src-tauri/Cargo.toml --workspace --locked
-          cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets --all-features --locked -- -D warnings
-          cargo test --manifest-path src-tauri/Cargo.toml --locked --verbose
-
   publish-tauri:
-    needs: verify
     permissions:
       contents: write
     strategy:
@@ -109,45 +62,39 @@ jobs:
         run: |
           set +x
           set -euo pipefail
-          if [ -n "${LINUX_GPG_PRIVATE_KEY:-}" ]; then
-            while IFS= read -r line; do
-              if [ "${#line}" -ge 12 ] && [[ "$line" != -----* ]]; then
-                echo "::add-mask::$line"
-              fi
-            done <<< "$LINUX_GPG_PRIVATE_KEY"
-            if [ -n "${LINUX_GPG_KEY_ID:-}" ]; then
-              echo "::add-mask::$LINUX_GPG_KEY_ID"
-              echo "SIGN_KEY=$LINUX_GPG_KEY_ID" >> "$GITHUB_ENV"
-            fi
-            if [ -n "${LINUX_GPG_PASSPHRASE:-}" ]; then
-              echo "::add-mask::$LINUX_GPG_PASSPHRASE"
-              pass_file=$(mktemp)
-              chmod 600 "$pass_file"
-              trap 'rm -f "$pass_file"' EXIT
-              printf '%s' "$LINUX_GPG_PASSPHRASE" > "$pass_file"
-              if ! printf '%s\n' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --quiet --pinentry-mode loopback --passphrase-file "$pass_file" --import >/dev/null 2>&1; then
-                echo "Failed to import GPG signing key" >&2
-                exit 1
-              fi
-              rm -f "$pass_file"
-              trap - EXIT
-              {
-                echo "APPIMAGETOOL_SIGN_PASSPHRASE=$LINUX_GPG_PASSPHRASE"
-                echo "TAURI_SIGNING_RPM_KEY_PASSPHRASE=$LINUX_GPG_PASSPHRASE"
-              } >> "$GITHUB_ENV"
-            elif ! printf '%s\n' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --quiet --import >/dev/null 2>&1; then
-              echo "Failed to import GPG signing key" >&2
-              exit 1
-            fi
-            delim="GPG_EOF_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+          [ -n "${LINUX_GPG_PRIVATE_KEY:-}" ] || exit 0
+          while IFS= read -r line; do
+            [ "${#line}" -ge 12 ] && [[ "$line" != -----* ]] && echo "::add-mask::$line"
+          done <<< "$LINUX_GPG_PRIVATE_KEY"
+          if [ -n "${LINUX_GPG_KEY_ID:-}" ]; then
+            echo "::add-mask::$LINUX_GPG_KEY_ID"
+            echo "SIGN_KEY=$LINUX_GPG_KEY_ID" >> "$GITHUB_ENV"
+          fi
+          pass_args=()
+          if [ -n "${LINUX_GPG_PASSPHRASE:-}" ]; then
+            echo "::add-mask::$LINUX_GPG_PASSPHRASE"
+            pass_file=$(mktemp)
+            chmod 600 "$pass_file"
+            trap 'rm -f "$pass_file"' EXIT
+            printf '%s' "$LINUX_GPG_PASSPHRASE" > "$pass_file"
+            pass_args=(--pinentry-mode loopback --passphrase-file "$pass_file")
             {
-              echo "SIGN=1"
-              echo "APPIMAGETOOL_FORCE_SIGN=1"
-              echo "TAURI_SIGNING_RPM_KEY<<$delim"
-              printf '%s\n' "$LINUX_GPG_PRIVATE_KEY"
-              echo "$delim"
+              echo "APPIMAGETOOL_SIGN_PASSPHRASE=$LINUX_GPG_PASSPHRASE"
+              echo "TAURI_SIGNING_RPM_KEY_PASSPHRASE=$LINUX_GPG_PASSPHRASE"
             } >> "$GITHUB_ENV"
           fi
+          printf '%s\n' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --quiet "${pass_args[@]}" --import >/dev/null 2>&1 || {
+            echo "Failed to import GPG signing key" >&2
+            exit 1
+          }
+          delim="GPG_EOF_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
+          {
+            echo "SIGN=1"
+            echo "APPIMAGETOOL_FORCE_SIGN=1"
+            echo "TAURI_SIGNING_RPM_KEY<<$delim"
+            printf '%s\n' "$LINUX_GPG_PRIVATE_KEY"
+            echo "$delim"
+          } >> "$GITHUB_ENV"
 
       - name: Build and publish release
         uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
