@@ -6,7 +6,7 @@
 {
   "kind": "dead-code",
   "schema_version": 13,
-  "version": "3.58.0",
+  "version": "3.59.0",
   "elapsed_ms": 45,
   "total_issues": 12,
   "entry_points": {
@@ -121,7 +121,8 @@ Per-instance `auto_fixable` flips today (the same action `type` flipping between
 
 - `remove-catalog-entry` (unused-catalog-entries): `true` only when `hardcoded_consumers` is empty; `false` otherwise (the applier skips the entry to avoid breaking `pnpm install`).
 - `remove-dependency` vs `move-dependency` (dependency findings): primary action flips between `remove-dependency` (`true`) and `move-dependency` (`false`) on `used_in_workspaces`.
-- `add-to-config` for `ignoreExports` (duplicate-exports): `true` when `fallow fix` can safely apply the action, which today means EITHER a fallow config file already exists OR no config exists and the working directory is NOT inside a monorepo subpackage. In the second case the applier creates `.fallowrc.json` using `fallow init`'s framework-aware scaffolding and layers the new rules on top. `false` inside a monorepo subpackage with no workspace-root config (the applier refuses to fragment per-package configs). Pass `--no-create-config` to `fallow fix` from pre-commit hooks, CI bots, and `fallow watch` to opt out of the create-fallback; the action then surfaces with `auto_fixable: false`.
+- `add-to-config` for `ignoreExports` (duplicate-exports): `true` when `fallow fix` can safely apply the action, which today means EITHER a fallow config file already exists OR no config exists and the working directory is NOT inside a monorepo subpackage. In the second case the applier creates `.fallowrc.json` using `fallow init`'s framework-aware scaffolding and layers the new rules on top. `false` inside a monorepo subpackage with no workspace-root config (the applier refuses to fragment per-package configs), and when the config file is in a directory above the analysis root (`fallow fix` then emits a skip entry with `skip_reason: "config_above_root"`). Pass `--no-create-config` to `fallow fix` from pre-commit hooks, CI bots, and `fallow watch` to opt out of the create-fallback; the action then surfaces with `auto_fixable: false`.
+- `remove-export` (unused-exports, unused-types): `false` with the reason in `note` when `fallow fix` has no edit for the form: `export default <expression>`, `export * as name`, an export declaration in a file type that fix does not parse, and an export in a generated file.
 - `update-catalog-reference` (unresolved-catalog-references): always `false` today; non-singleton on the wire so a future applier can promote it without a schema change.
 - All `suppress-line` and `suppress-file` actions are uniformly `false`.
 
@@ -168,7 +169,7 @@ When `--baseline` is used in combined output, the JSON includes a `baseline_delt
 {
   "kind": "dupes",
   "schema_version": 10,
-  "version": "3.58.0",
+  "version": "3.59.0",
   "elapsed_ms": 82,
   "total_clones": 15,
   "total_lines_duplicated": 230,
@@ -217,11 +218,11 @@ When running `fallow` with no subcommand (all analyses), the JSON output combine
 {
   "kind": "combined",
   "schema_version": 16,
-  "version": "3.58.0",
+  "version": "3.59.0",
   "elapsed_ms": 159,
   "check": {
     "schema_version": 13,
-    "version": "3.58.0",
+    "version": "3.59.0",
     "elapsed_ms": 45,
     "total_issues": 12,
     "unused_files": [],

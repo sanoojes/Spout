@@ -8,8 +8,8 @@
 			"sourceType": "github"
 		},
 		"fallow": {
-			"commit": "25f8d07a2413ecd1b008f811c4a1d786aa52891a",
-			"computedHash": "54b68005890e24151da70436c8c8bf43076f578feffd77918aa65e5e569c1782",
+			"commit": "f37c66e0c274052b3b7c2e4eae579cc1459a4ace",
+			"computedHash": "598ef174905f268f2677a586483b9cd3895b5e6eaabb1a34c88165b9ce731962",
 			"skillPath": "fallow/skills/fallow/SKILL.md",
 			"source": "fallow-rs/fallow-skills",
 			"sourceType": "github"
