@@ -93,7 +93,7 @@ function renderRowStatus(row: (typeof queueRows)[number]) {
 export function GET() {
   return new ImageResponse(
     <div
-      tw="relative flex flex-row items-center justify-between w-full h-full bg-[#090b0b] text-[#ededed] p-20"
+      tw="relative flex flex-row items-center justify-between w-full h-full bg-[#090b0b] text-[#ededed] p-20 px-32"
       style={{
         fontFamily: "Geist",
         backgroundImage:
