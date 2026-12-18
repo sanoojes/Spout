@@ -1,3 +1,4 @@
+import Link from "fumadocs-core/link";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { baseOptions } from "@/lib/layout.shared";
 import { changelogRoute } from "@/lib/shared";
@@ -8,6 +9,7 @@ function ChangelogIcon() {
     <svg
       aria-hidden="true"
       viewBox="0 0 16 16"
+      className="size-4 shrink-0"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.5"
@@ -26,14 +28,17 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
     <DocsLayout
       tree={source.getPageTree()}
       {...baseOptions()}
-      links={[
-        {
-          text: "Changelog",
-          url: changelogRoute,
-          icon: <ChangelogIcon />,
-          active: "nested-url",
-        },
-      ]}
+      sidebar={{
+        footer: (
+          <Link
+            href={changelogRoute}
+            className="text-fd-muted-foreground hover:bg-fd-accent/50 hover:text-fd-accent-foreground mt-2 flex items-center gap-2 rounded-lg border px-2.5 py-2 text-sm transition-colors"
+          >
+            <ChangelogIcon />
+            <span>Changelog</span>
+          </Link>
+        ),
+      }}
     >
       {children}
     </DocsLayout>
