@@ -6,12 +6,14 @@ Reliability, throttling, and onboarding improvements across downloads, settings,
 
 ### Added
 
+- In-app updater via GitHub Releases (`tauri-plugin-updater` + `tauri-plugin-process`) with silent startup check, dismissible banner, release-notes dialog with download progress, and manual `Check now` in Settings → App
+- Single-instance enforcement (`tauri-plugin-single-instance`) so launching Spout again focuses the existing window
+- Window size and position persistence (`tauri-plugin-window-state`)
 - Rate-limit status syncing from Native DASH downloads directly to the queue UI (`Rate-limited` status label, amber dot, retry countdown, and connection count)
 - Adaptive AIMD ceiling probing in `DashHostGate` so downloads recover back toward full speed after temporary SharePoint throttling
 - `Throttle.htm` detection across browser extraction, HTTP redirects, and manifest/segment downloads
 - Resolved executable paths shown as placeholders in Engine settings (instead of generic `System PATH`), plus clean FFmpeg version parsing
 - Live `Re-check` button in Engine settings and one-click `Use Native` switch when `yt-dlp` is missing and `FFmpeg` is available
-- Frontend unit tests (`bun test`) for queue helpers and settings normalization
 
 ### Improved
 
