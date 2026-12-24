@@ -44,3 +44,9 @@ future_incompatible = "warn"
 all = { level = "deny", priority = 10 }
 perf = { level = "deny", priority = 5 }
 redundant_clone = { level = "deny", priority = 9 }
+
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-process = "2.4.0"
+tauri-plugin-single-instance = "2.5.5"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-window-state = "2.5.1"

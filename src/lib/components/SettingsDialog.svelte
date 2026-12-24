@@ -49,6 +49,10 @@
 			ytdlpPath: string;
 			browserPath: string;
 		}) => Promise<DependencyStatus>;
+		checkingUpdate?: boolean;
+		updateVersion?: string | null;
+		onCheckUpdate?: () => void;
+		onOpenUpdate?: () => void;
 	}
 
 	let {
@@ -66,6 +70,10 @@
 		onClearAccessDenied,
 		onResetApp,
 		onRefreshDeps,
+		checkingUpdate = false,
+		updateVersion = null,
+		onCheckUpdate,
+		onOpenUpdate,
 	}: Props = $props();
 
 	let clearingSession = $state(false);
@@ -319,6 +327,10 @@
 							{isDownloading}
 							{clearingSession}
 							{resettingApp}
+							{checkingUpdate}
+							{updateVersion}
+							{onCheckUpdate}
+							{onOpenUpdate}
 							onRequestClearSession={() => (clearSessionConfirmOpen = true)}
 							onRequestResetApp={() => (resetAppConfirmOpen = true)}
 						/>

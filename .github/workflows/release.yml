@@ -101,6 +101,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_LINUX_AYATANA_APPINDICATOR: "1"
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: bun run tauri
           tagName: v__VERSION__
@@ -110,4 +112,4 @@ jobs:
           releaseDraft: true
           prerelease: false
           retryAttempts: 2
-          uploadUpdaterJson: false
+          uploadUpdaterJson: true

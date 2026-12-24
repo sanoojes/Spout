@@ -2,12 +2,14 @@
 	import LogOutIcon from "@lucide/svelte/icons/log-out";
 	import MonitorIcon from "@lucide/svelte/icons/monitor";
 	import MoonIcon from "@lucide/svelte/icons/moon";
+	import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
 	import SunIcon from "@lucide/svelte/icons/sun";
 	import Trash2Icon from "@lucide/svelte/icons/trash-2";
 	import { setMode, userPrefersMode } from "mode-watcher";
 	import SettingsDropdown, {
 		type DropdownOption,
 	} from "$lib/components/settings/SettingsDropdown.svelte";
+	import { Badge } from "$lib/components/ui/badge";
 	import { Button } from "$lib/components/ui/button";
 	import * as Card from "$lib/components/ui/card";
 	import * as Field from "$lib/components/ui/field";
@@ -20,6 +22,10 @@
 		isDownloading: boolean;
 		clearingSession: boolean;
 		resettingApp: boolean;
+		checkingUpdate?: boolean;
+		updateVersion?: string | null;
+		onCheckUpdate?: () => void;
+		onOpenUpdate?: () => void;
 		onRequestClearSession: () => void;
 		onRequestResetApp: () => void;
 	}
@@ -29,6 +35,10 @@
 		isDownloading,
 		clearingSession,
 		resettingApp,
+		checkingUpdate = false,
+		updateVersion = null,
+		onCheckUpdate,
+		onOpenUpdate,
 		onRequestClearSession,
 		onRequestResetApp,
 	}: Props = $props();
@@ -136,6 +146,32 @@
 			</Field.FieldContent>
 			<Switch id="enable-logs" bind:checked={draft.logging} />
 		</Field.Field>
+
+		{#if onCheckUpdate}
+			<Field.Field orientation="horizontal">
+				<Field.FieldContent>
+					<div class="flex items-center gap-2">
+						<Field.FieldLabel>Updates</Field.FieldLabel>
+						{#if updateVersion}
+							<Badge variant="secondary">v{updateVersion} available</Badge>
+						{/if}
+					</div>
+					<Field.FieldDescription>
+						{updateVersion
+							? "A new version is ready to download and install"
+							: "Check GitHub Releases for a newer version of Spout"}
+					</Field.FieldDescription>
+				</Field.FieldContent>
+				{#if updateVersion && onOpenUpdate}
+					<Button size="sm" variant="default" onclick={onOpenUpdate}>Update</Button>
+				{:else}
+					<Button size="sm" variant="outline" disabled={checkingUpdate} onclick={onCheckUpdate}>
+						<RefreshCwIcon data-icon="inline-start" class={checkingUpdate ? "animate-spin" : ""} />
+						{checkingUpdate ? "Checking…" : "Check now"}
+					</Button>
+				{/if}
+			</Field.Field>
+		{/if}
 	</Field.FieldGroup>
 
 	<Field.FieldSeparator />

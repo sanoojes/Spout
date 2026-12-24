@@ -1,5 +1,6 @@
 <script lang="ts">
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
+	import XIcon from "@lucide/svelte/icons/x";
 	import { onMount } from "svelte";
 	import { toast } from "svelte-sonner";
 	import {
@@ -20,6 +21,7 @@
 	import QueueFloatingProgress from "$lib/components/QueueFloatingProgress.svelte";
 	import QueueList from "$lib/components/QueueList.svelte";
 	import SettingsDialog from "$lib/components/SettingsDialog.svelte";
+	import UpdateDialog from "$lib/components/UpdateDialog.svelte";
 	import * as Alert from "$lib/components/ui/alert";
 	import { Button } from "$lib/components/ui/button";
 	import { Spinner } from "$lib/components/ui/spinner";
@@ -30,15 +32,18 @@
 		getMissingRequiredTools,
 		SettingsState,
 	} from "$lib/state/settings.svelte";
+	import { UpdaterState } from "$lib/state/updater.svelte";
 	import type { AppSettings } from "$lib/types";
 
 	const settingsState = new SettingsState();
 	const queueState = new QueueState(settingsState);
 	const logsState = new LogsState();
+	const updaterState = new UpdaterState();
 
 	let addUrlsOpen = $state(false);
 	let folderImportOpen = $state(false);
 	let settingsOpen = $state(false);
+	let updateDialogOpen = $state(false);
 	let settingsSection = $state<"downloads" | "sharepoint" | "engine" | "app">("downloads");
 	let logsOpen = $state(false);
 	let closeConfirmOpen = $state(false);
@@ -64,6 +69,7 @@
 			try {
 				await Promise.all([settingsState.init(), logsState.init()]);
 				await queueState.init();
+				void updaterState.checkForUpdate(true);
 				const [trayFn, closeFn] = await Promise.all([
 					subscribeTrayActions((action) => {
 						switch (action) {
@@ -189,6 +195,28 @@
 				</Alert.Action>
 			</Alert.Root>
 		</div>
+	{:else if updaterState.available && !updaterState.dismissed}
+		<div class="border-b px-4 py-3 sm:px-6">
+			<Alert.Root>
+				<Alert.Title>Update available: v{updaterState.available.version}</Alert.Title>
+				<Alert.Description>A newer version of Spout is ready to install.</Alert.Description>
+				<Alert.Action>
+					<div class="flex items-center gap-1.5">
+						<Button size="sm" variant="outline" onclick={() => (updateDialogOpen = true)}>
+							Update
+						</Button>
+						<Button
+							size="icon-sm"
+							variant="ghost"
+							aria-label="Dismiss update notice"
+							onclick={() => updaterState.dismiss()}
+						>
+							<XIcon />
+						</Button>
+					</div>
+				</Alert.Action>
+			</Alert.Root>
+		</div>
 	{:else if queueState.signInPending}
 		{@const isSignIn = queueState.attentionDetail.toLowerCase().includes("sign-in")}
 		<div class="border-b px-4 py-3 sm:px-6">
@@ -278,6 +306,13 @@
 		}}
 		onClearAccessDenied={() => queueState.clearKnownAccessDenied()}
 		onRefreshDeps={(paths) => settingsState.refreshDependencies(paths)}
+		checkingUpdate={updaterState.checking}
+		updateVersion={updaterState.available?.version ?? null}
+		onCheckUpdate={() => void updaterState.checkForUpdate(false)}
+		onOpenUpdate={() => {
+			settingsOpen = false;
+			updateDialogOpen = true;
+		}}
 		onResetApp={async () => {
 			const defaults = await settingsState.resetAll();
 			queueState.resetAll();
@@ -288,6 +323,18 @@
 	/>
 
 	<LogViewerSheet bind:open={logsOpen} {logsState} />
+
+	<UpdateDialog
+		bind:open={updateDialogOpen}
+		updater={updaterState}
+		hasActiveDownloads={queueState.activeCount > 0 || queueState.queuedCount > 0}
+		onInstall={() =>
+			updaterState.installAndRestart(async () => {
+				if (queueState.activeCount > 0 || queueState.queuedCount > 0) {
+					await queueState.stopAll();
+				}
+			})}
+	/>
 
 	<FileConflictDialog
 		prompt={queueState.activeConflict}

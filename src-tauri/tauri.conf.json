@@ -27,6 +27,7 @@
 	},
 	"bundle": {
 		"active": true,
+		"createUpdaterArtifacts": true,
 		"targets": "all",
 		"publisher": "sanoojes",
 		"homepage": "https://spout.sanooj.uk",
@@ -44,6 +45,17 @@
 		"windows": {
 			"wix": {
 				"upgradeCode": "60391935-2627-5fa3-aec9-2e641ae502ff"
+			}
+		}
+	},
+	"plugins": {
+		"updater": {
+			"pubkey": "REPLACE_WITH_TAURI_SIGNING_PUBLIC_KEY",
+			"endpoints": [
+				"https://github.com/sanoojes/Spout/releases/latest/download/latest.json"
+			],
+			"windows": {
+				"installMode": "passive"
 			}
 		}
 	}
