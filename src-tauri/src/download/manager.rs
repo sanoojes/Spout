@@ -465,6 +465,19 @@ async fn embed_transcript_subtitles(
     Ok(None)
 }
 
+fn is_tool_missing_error(err: &AppError) -> bool {
+    match err {
+        AppError::Process(msg) => {
+            let lower = msg.to_ascii_lowercase();
+            lower.contains("no such file or directory")
+                || lower.contains("not found")
+                || lower.contains("cannot find the file")
+                || lower.contains("failed to launch")
+        }
+        _ => false,
+    }
+}
+
 fn is_non_retriable_auto_error(err: &AppError) -> bool {
     match err {
         AppError::Aborted | AppError::AuthWindowClosed | AppError::AccessDenied(_) => true,
@@ -533,6 +546,12 @@ async fn run_auto_video_download(
     );
     let ytdlp_err = match run_ytdlp_download(state, ytdlp_settings, None, target, app).await {
         Ok(()) => return Ok(()),
+        Err(err) if is_tool_missing_error(&err) => {
+            state.logger.info(format!(
+                "[task:{task_id}] yt-dlp not available; skipping to FFmpeg"
+            ));
+            err
+        }
         Err(err) if is_non_retriable_auto_error(&err) => return Err(err),
         Err(err) => err,
     };
@@ -552,6 +571,12 @@ async fn run_auto_video_download(
     let ffmpeg_err =
         match run_ffmpeg_download(state, &state.http_client, settings, target, app).await {
             Ok(()) => return Ok(()),
+            Err(err) if direct_fallback.is_some() && is_tool_missing_error(&err) => {
+                state.logger.info(format!(
+                    "[task:{task_id}] FFmpeg not available; falling back to direct download"
+                ));
+                err
+            }
             Err(err) if is_non_retriable_auto_error(&err) => return Err(err),
             Err(err) => err,
         };

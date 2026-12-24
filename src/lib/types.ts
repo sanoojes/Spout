@@ -69,6 +69,9 @@ export interface DependencyStatus {
 	ffmpegVersion: string;
 	ytdlpVersion: string;
 	browserVersion: string;
+	ffmpegPath: string;
+	ytdlpPath: string;
+	browserPath: string;
 }
 
 export type VideoStatus =

@@ -6,7 +6,66 @@ import {
 	resetAppState,
 	saveSettings,
 } from "$lib/api/tauri";
-import type { AppSettings, DependencyStatus } from "$lib/types";
+import type { AppSettings, DependencyStatus, DownloaderKind } from "$lib/types";
+
+export type ToolKey = "ffmpeg" | "ytdlp" | "browser";
+
+export type ToolRequirement = "required" | "optional" | "fallback";
+
+const TOOL_DISPLAY_NAME: Record<ToolKey, string> = {
+	ffmpeg: "FFmpeg",
+	ytdlp: "yt-dlp",
+	browser: "Chromium",
+};
+
+const LIST_FORMATTER = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+
+export function getToolRequirement(downloader: DownloaderKind, tool: ToolKey): ToolRequirement {
+	if (tool === "browser") return "required";
+	if (tool === "ffmpeg") {
+		if (downloader === "dash-mpd" || downloader === "ffmpeg") return "required";
+		if (downloader === "auto") return "fallback";
+		return "optional";
+	}
+	if (downloader === "yt-dlp" || downloader === "direct") return "required";
+	if (downloader === "auto") return "fallback";
+	return "optional";
+}
+
+export function getMissingRequiredTools(
+	downloader: DownloaderKind,
+	deps: DependencyStatus,
+): ToolKey[] {
+	const missing: ToolKey[] = [];
+	if (!deps.browserOk) missing.push("browser");
+	if (downloader === "auto") {
+		if (!deps.ffmpegOk && !deps.ytdlpOk) {
+			missing.push("ffmpeg", "ytdlp");
+		}
+		return missing;
+	}
+	if ((downloader === "dash-mpd" || downloader === "ffmpeg") && !deps.ffmpegOk) {
+		missing.push("ffmpeg");
+	}
+	if ((downloader === "yt-dlp" || downloader === "direct") && !deps.ytdlpOk) {
+		missing.push("ytdlp");
+	}
+	return missing;
+}
+
+export function formatMissingTools(tools: ToolKey[], downloader: DownloaderKind): string {
+	const hasBothAuto = downloader === "auto" && tools.includes("ffmpeg") && tools.includes("ytdlp");
+	const names = tools.map((t) => TOOL_DISPLAY_NAME[t]);
+	if (hasBothAuto) {
+		const others = tools
+			.filter((t) => t !== "ffmpeg" && t !== "ytdlp")
+			.map((t) => TOOL_DISPLAY_NAME[t]);
+		return others.length > 0
+			? `${LIST_FORMATTER.format(others)} and FFmpeg or yt-dlp`
+			: "FFmpeg or yt-dlp";
+	}
+	return LIST_FORMATTER.format(names);
+}
 
 export const DEFAULT_SETTINGS: AppSettings = {
 	outputPath: "",
@@ -49,6 +108,9 @@ export class SettingsState {
 		ffmpegVersion: "",
 		ytdlpVersion: "",
 		browserVersion: "",
+		ffmpegPath: "",
+		ytdlpPath: "",
+		browserPath: "",
 	});
 	initialized = $state(false);
 	saving = $state(false);
@@ -61,13 +123,21 @@ export class SettingsState {
 		this.initialized = true;
 	}
 
-	async refreshDependencies(): Promise<DependencyStatus> {
-		this.deps = await checkDependencies(
-			this.current.ffmpegPath,
-			this.current.ytdlpPath,
-			this.current.browserPath,
+	async refreshDependencies(paths?: {
+		ffmpegPath: string;
+		ytdlpPath: string;
+		browserPath: string;
+	}): Promise<DependencyStatus> {
+		const target = paths ?? this.current;
+		const checked = await checkDependencies(
+			target.ffmpegPath,
+			target.ytdlpPath,
+			target.browserPath,
 		);
-		return this.deps;
+		if (!paths) {
+			this.deps = checked;
+		}
+		return checked;
 	}
 
 	async save(next: AppSettings): Promise<DependencyStatus> {

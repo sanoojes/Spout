@@ -6,6 +6,7 @@
 	import { Progress } from "$lib/components/ui/progress";
 	import * as Tooltip from "$lib/components/ui/tooltip";
 	import { formatExtension, formatLabel, isDocumentItem, splitTitleAndFormat } from "$lib/formats";
+	import { isRateLimitedDetail } from "$lib/state/queue-helpers";
 	import { redactSharePointUrl } from "$lib/state/queue-input";
 	import type { OutputFormat, QueueLinkDisplay, VideoItem } from "$lib/types";
 
@@ -209,7 +210,12 @@
 			</Tooltip.Root>
 		{:else if item.status === "downloading"}
 			<Progress value={item.progress} max={100} class="h-1 sm:hidden" />
-			<p class="text-muted-foreground truncate text-xs tabular-nums sm:hidden">
+			<p
+				class={[
+					"truncate text-xs tabular-nums sm:hidden",
+					isRateLimitedDetail(item.detail) ? "text-warning" : "text-muted-foreground",
+				]}
+			>
 				{item.progress}%{item.detail ? ` · ${item.detail}` : ""}
 			</p>
 			{#if visibleLink}

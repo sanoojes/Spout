@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { Spinner } from "$lib/components/ui/spinner";
+	import { isRateLimitedDetail } from "$lib/state/queue-helpers";
 	import { cn } from "$lib/utils";
 	import type { VideoItem } from "$lib/types";
 
@@ -19,6 +20,10 @@
 		return null;
 	});
 
+	let isRateLimited = $derived(
+		(item.status === "downloading" || item.status === "queued") && isRateLimitedDetail(item.detail),
+	);
+
 	let isRetrying = $derived(
 		item.status === "queued" && item.detail.toLowerCase().includes("retry"),
 	);
@@ -28,13 +33,14 @@
 			case "idle":
 				return "Pending";
 			case "queued":
+				if (isRateLimited) return "Rate-limited";
 				return isRetrying ? "Retrying" : "Queued";
 			case "extracting":
 				if (attentionKind === "signin") return "Sign in";
 				if (attentionKind === "verify") return "Verify";
 				return "Extracting";
 			case "downloading":
-				return "Downloading";
+				return isRateLimited ? "Rate-limited" : "Downloading";
 			case "completed":
 				return "Done";
 			case "failed":
@@ -51,11 +57,11 @@
 			case "failed":
 				return item.accessDenied ? "bg-warning" : "bg-destructive";
 			case "downloading":
-				return "bg-signal";
+				return isRateLimited ? "bg-warning" : "bg-signal";
 			case "extracting":
 				return attentionKind ? "bg-warning" : "bg-signal";
 			case "queued":
-				return isRetrying ? "bg-warning" : "bg-signal/55";
+				return isRetrying || isRateLimited ? "bg-warning" : "bg-signal/55";
 			default:
 				return "bg-muted-foreground/50";
 		}

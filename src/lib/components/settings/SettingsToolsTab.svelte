@@ -2,6 +2,7 @@
 	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
 	import FolderOpenIcon from "@lucide/svelte/icons/folder-open";
 	import InfoIcon from "@lucide/svelte/icons/info";
+	import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import XIcon from "@lucide/svelte/icons/x";
 	import { toast } from "svelte-sonner";
@@ -15,14 +16,25 @@
 	import * as Field from "$lib/components/ui/field";
 	import * as InputGroup from "$lib/components/ui/input-group";
 	import { Switch } from "$lib/components/ui/switch";
+	import {
+		formatMissingTools,
+		getMissingRequiredTools,
+		getToolRequirement,
+		type ToolKey,
+	} from "$lib/state/settings.svelte";
 	import type { AppSettings, DependencyStatus, DownloaderKind } from "$lib/types";
 
 	interface Props {
 		draft: AppSettings;
 		deps: DependencyStatus;
+		onRefreshDeps?: (paths: {
+			ffmpegPath: string;
+			ytdlpPath: string;
+			browserPath: string;
+		}) => Promise<DependencyStatus>;
 	}
 
-	let { draft = $bindable(), deps }: Props = $props();
+	let { draft = $bindable(), deps, onRefreshDeps }: Props = $props();
 
 	const DOWNLOADER_OPTIONS: readonly DropdownOption[] = [
 		{ value: "auto", label: "Auto" },
@@ -31,6 +43,14 @@
 		{ value: "ffmpeg", label: "FFmpeg" },
 		{ value: "direct", label: "Direct" },
 	];
+
+	const DOWNLOADER_DESCRIPTION: Record<DownloaderKind, string> = {
+		auto: "Tries Native first, then yt-dlp, FFmpeg, and direct download. Works with FFmpeg alone.",
+		"dash-mpd": "Fast built-in DASH downloader. Requires FFmpeg for muxing; yt-dlp is not needed.",
+		"yt-dlp": "Uses yt-dlp for all video and audio downloads.",
+		ffmpeg: "Uses FFmpeg directly for DASH streams. yt-dlp is not needed.",
+		direct: "Direct HTTP download via yt-dlp.",
+	};
 
 	const CONNECTION_OPTIONS: readonly DropdownOption[] = [
 		{ value: "0", label: "Auto" },
@@ -48,63 +68,73 @@
 		{ value: "20", label: "20M" },
 	];
 
+	const TOOL_LINK_LABEL: Record<ToolKey, string> = {
+		ffmpeg: "Install FFmpeg",
+		ytdlp: "Install yt-dlp",
+		browser: "Download Chromium",
+	};
+
+	let previewDeps = $state<DependencyStatus | null>(null);
+	let checkingDeps = $state(false);
+	let effectiveDeps = $derived(previewDeps ?? deps);
+
 	let usesDirect = $derived(draft.downloader === "auto" || draft.downloader === "direct");
 	let usesFragments = $derived(
 		draft.downloader === "auto" || draft.downloader === "dash-mpd" || draft.downloader === "yt-dlp",
 	);
 	let usesDash = $derived(draft.downloader !== "direct");
-	let missingEngineTool = $derived.by(
-		(): {
-			kind: "ffmpeg" | "ytdlp";
-			message: string;
-		} | null => {
-			if (
-				(draft.downloader === "auto" ||
-					draft.downloader === "dash-mpd" ||
-					draft.downloader === "ffmpeg") &&
-				!deps.ffmpegOk
-			) {
-				return {
-					kind: "ffmpeg",
-					message: "FFmpeg is required for this downloader; install on PATH or set a path below.",
-				};
-			}
-			if ((draft.downloader === "yt-dlp" || draft.downloader === "direct") && !deps.ytdlpOk) {
-				return {
-					kind: "ytdlp",
-					message: "yt-dlp is required for this downloader; install on PATH or set a path below.",
-				};
-			}
-			return null;
-		},
+	let missingRequired = $derived(getMissingRequiredTools(draft.downloader, effectiveDeps));
+	let canSwitchToNative = $derived(
+		(draft.downloader === "yt-dlp" || draft.downloader === "direct") &&
+			!effectiveDeps.ytdlpOk &&
+			effectiveDeps.ffmpegOk &&
+			effectiveDeps.browserOk,
 	);
 
-	const TOOL_HELP: Record<
-		"ffmpeg" | "ytdlp" | "browser",
-		{ missingHint: string; linkLabel: string }
-	> = {
-		ffmpeg: {
-			missingHint:
-				"Required for Native muxing, FFmpeg mode, and subtitle embedding. Install via your package manager or official builds and add to PATH, or browse to the executable.",
-			linkLabel: "Download FFmpeg",
-		},
-		ytdlp: {
-			missingHint:
-				"Optional for Auto mode; required for yt-dlp and Direct modes. Install via your package manager or official release, or browse to the executable.",
-			linkLabel: "Install yt-dlp",
-		},
-		browser: {
-			missingHint:
-				"Required for SharePoint sign-in and link extraction. Install Chromium, Chrome, Edge, or Brave, or browse to the executable.",
-			linkLabel: "Download Chromium",
-		},
-	};
+	function toolHint(kind: ToolKey): string {
+		const req = getToolRequirement(draft.downloader, kind);
+		if (kind === "browser") {
+			return "Required for SharePoint sign-in and link extraction. Chrome, Chromium, Edge, or Brave.";
+		}
+		if (kind === "ffmpeg") {
+			if (req === "required") {
+				return "Required for the selected downloader to mux streams and embed subtitles.";
+			}
+			if (req === "fallback") {
+				return "Recommended for Auto mode (Native + FFmpeg) and subtitle embedding.";
+			}
+			return "Optional for this downloader. Needed only for subtitle embedding.";
+		}
+		if (req === "required") {
+			return "Required for the selected downloader. Switch to Native to download without yt-dlp.";
+		}
+		if (req === "fallback") {
+			return "Optional in Auto mode. Native and FFmpeg work without yt-dlp.";
+		}
+		return "Optional for this downloader.";
+	}
 
-	async function openDownloadPage(kind: "ffmpeg" | "ytdlp" | "browser") {
+	async function openDownloadPage(kind: ToolKey) {
 		try {
 			await openToolDownloadUrl(kind);
 		} catch (err) {
 			toast.error(`Cannot open download page: ${String(err)}`);
+		}
+	}
+
+	async function recheckDependencies() {
+		if (!onRefreshDeps || checkingDeps) return;
+		checkingDeps = true;
+		try {
+			previewDeps = await onRefreshDeps({
+				ffmpegPath: draft.ffmpegPath,
+				ytdlpPath: draft.ytdlpPath,
+				browserPath: draft.browserPath,
+			});
+		} catch (err) {
+			toast.error(`Check failed: ${String(err)}`);
+		} finally {
+			checkingDeps = false;
 		}
 	}
 
@@ -113,8 +143,8 @@
 		if (path) draft.ytdlpTmpOut = path;
 	}
 
-	async function browseBinary(kind: "ffmpeg" | "ytdlp" | "browser") {
-		const titles = {
+	async function browseBinary(kind: ToolKey) {
+		const titles: Record<ToolKey, string> = {
 			ffmpeg: "Select FFmpeg binary",
 			ytdlp: "Select yt-dlp binary",
 			browser: "Select Chromium or Chrome binary",
@@ -124,6 +154,9 @@
 		if (kind === "ffmpeg") draft.ffmpegPath = path;
 		else if (kind === "ytdlp") draft.ytdlpPath = path;
 		else draft.browserPath = path;
+		if (onRefreshDeps) {
+			void recheckDependencies();
+		}
 	}
 </script>
 
@@ -135,13 +168,18 @@
 	okText: string,
 	value: string,
 	onChange: (v: string) => void,
-	kind: "ffmpeg" | "ytdlp" | "browser",
+	kind: ToolKey,
 )}
+	{@const req = getToolRequirement(draft.downloader, kind)}
+	{@const isBlocking = !ok && req === "required"}
 	<Field.Field>
-		<div class="flex items-center justify-between gap-3">
+		<div class="flex min-w-0 items-center justify-between gap-3">
 			<Field.FieldLabel for={id} class="shrink-0">{label}</Field.FieldLabel>
-			<Badge variant={ok ? "secondary" : "destructive"} class="max-w-3/5 truncate tabular-nums">
-				{ok ? okText : "Missing"}
+			<Badge
+				variant={ok ? "secondary" : isBlocking ? "destructive" : "outline"}
+				class="max-w-3/5 min-w-0 truncate tabular-nums"
+			>
+				{ok ? okText : isBlocking ? "Missing" : "Optional"}
 			</Badge>
 		</div>
 		<InputGroup.Root>
@@ -149,13 +187,20 @@
 				{id}
 				{placeholder}
 				{value}
-				oninput={(e) => onChange(e.currentTarget.value)}
+				oninput={(e) => {
+					previewDeps = null;
+					onChange(e.currentTarget.value);
+				}}
 			/>
 			<InputGroup.Addon align="inline-end">
 				{#if value.trim()}
 					<InputGroup.Button
 						size="icon-xs"
-						onclick={() => onChange("")}
+						onclick={() => {
+							previewDeps = null;
+							onChange("");
+							if (onRefreshDeps) void recheckDependencies();
+						}}
 						aria-label="Reset {label} path"
 					>
 						<XIcon />
@@ -171,12 +216,16 @@
 			</InputGroup.Addon>
 		</InputGroup.Root>
 		{#if !ok}
-			{@const help = TOOL_HELP[kind]}
-			<div class="flex flex-col items-start gap-1.5 pt-0.5">
-				<Field.FieldDescription>{help.missingHint}</Field.FieldDescription>
-				<Button size="xs" variant="outline" onclick={() => void openDownloadPage(kind)}>
+			<div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+				<Field.FieldDescription class="min-w-0 flex-1">{toolHint(kind)}</Field.FieldDescription>
+				<Button
+					size="xs"
+					variant="outline"
+					class="shrink-0"
+					onclick={() => void openDownloadPage(kind)}
+				>
 					<ExternalLinkIcon data-icon="inline-start" />
-					{help.linkLabel}
+					{TOOL_LINK_LABEL[kind]}
 				</Button>
 			</div>
 		{/if}
@@ -206,15 +255,42 @@
 {/snippet}
 
 <div class="flex flex-col gap-6">
+	{#if missingRequired.length > 0}
+		<Alert.Root variant="destructive">
+			<TriangleAlertIcon />
+			<Alert.Title>Missing {formatMissingTools(missingRequired, draft.downloader)}</Alert.Title>
+			<Alert.Description>
+				{#if canSwitchToNative}
+					Switch to Native to download using FFmpeg without installing yt-dlp.
+				{:else}
+					Install on PATH or select the executable path under Binaries below.
+				{/if}
+			</Alert.Description>
+			{#if canSwitchToNative}
+				<Alert.Action>
+					<Button size="xs" variant="outline" onclick={() => (draft.downloader = "dash-mpd")}>
+						Use Native
+					</Button>
+				</Alert.Action>
+			{:else if missingRequired.length === 1}
+				{@const onlyTool = missingRequired[0]}
+				<Alert.Action>
+					<Button size="xs" variant="outline" onclick={() => void openDownloadPage(onlyTool)}>
+						<ExternalLinkIcon data-icon="inline-start" />
+						Install
+					</Button>
+				</Alert.Action>
+			{/if}
+		</Alert.Root>
+	{/if}
+
 	<Field.FieldGroup class="gap-4">
 		<h4 class="text-muted-foreground text-xs font-medium">Downloader & transport</h4>
 
 		<Field.Field orientation="horizontal">
 			<Field.FieldContent>
 				<Field.FieldLabel id="dl-label">Downloader</Field.FieldLabel>
-				<Field.FieldDescription>
-					Auto tries Native, yt-dlp, FFmpeg, then direct download; PDFs fetch over HTTP
-				</Field.FieldDescription>
+				<Field.FieldDescription>{DOWNLOADER_DESCRIPTION[draft.downloader]}</Field.FieldDescription>
 			</Field.FieldContent>
 			<SettingsDropdown
 				ariaLabelledby="dl-label"
@@ -223,40 +299,6 @@
 				onChange={(v) => (draft.downloader = v as DownloaderKind)}
 			/>
 		</Field.Field>
-
-		{#if !deps.browserOk}
-			<Alert.Root variant="destructive">
-				<TriangleAlertIcon />
-				<Alert.Description>
-					A Chromium-based browser (Chromium, Chrome, Edge, or Brave) is required for SharePoint
-					sign-in and link extraction.
-				</Alert.Description>
-				<Alert.Action>
-					<Button size="sm" variant="outline" onclick={() => void openDownloadPage("browser")}>
-						<ExternalLinkIcon data-icon="inline-start" />
-						Download
-					</Button>
-				</Alert.Action>
-			</Alert.Root>
-		{/if}
-
-		{#if missingEngineTool}
-			{@const engineTool = missingEngineTool}
-			<Alert.Root variant="destructive">
-				<TriangleAlertIcon />
-				<Alert.Description>{engineTool.message}</Alert.Description>
-				<Alert.Action>
-					<Button
-						size="sm"
-						variant="outline"
-						onclick={() => void openDownloadPage(engineTool.kind)}
-					>
-						<ExternalLinkIcon data-icon="inline-start" />
-						Download
-					</Button>
-				</Alert.Action>
-			</Alert.Root>
-		{/if}
 
 		<Field.Field>
 			<Field.FieldLabel for="ytdlp-tmp">Temp folder</Field.FieldLabel>
@@ -359,13 +401,27 @@
 	<Field.FieldSeparator />
 
 	<Field.FieldGroup class="gap-4">
-		<h4 class="text-muted-foreground text-xs font-medium">Binaries</h4>
+		<div class="flex items-center justify-between gap-2">
+			<h4 class="text-muted-foreground text-xs font-medium">Binaries</h4>
+			{#if onRefreshDeps}
+				<Button
+					size="xs"
+					variant="ghost"
+					disabled={checkingDeps}
+					onclick={() => void recheckDependencies()}
+				>
+					<RefreshCwIcon data-icon="inline-start" class={checkingDeps ? "animate-spin" : ""} />
+					{checkingDeps ? "Checking..." : "Re-check"}
+				</Button>
+			{/if}
+		</div>
+
 		{@render toolField(
 			"ffmpeg-bin",
 			"FFmpeg",
-			"System PATH",
-			deps.ffmpegOk,
-			"Ready",
+			effectiveDeps.ffmpegPath || "System PATH",
+			effectiveDeps.ffmpegOk,
+			effectiveDeps.ffmpegVersion || "Ready",
 			draft.ffmpegPath,
 			(v) => (draft.ffmpegPath = v),
 			"ffmpeg",
@@ -374,9 +430,9 @@
 		{@render toolField(
 			"ytdlp-bin",
 			"yt-dlp",
-			"System PATH",
-			deps.ytdlpOk,
-			deps.ytdlpVersion || "Ready",
+			effectiveDeps.ytdlpPath || "System PATH",
+			effectiveDeps.ytdlpOk,
+			effectiveDeps.ytdlpVersion || "Ready",
 			draft.ytdlpPath,
 			(v) => (draft.ytdlpPath = v),
 			"ytdlp",
@@ -385,9 +441,9 @@
 		{@render toolField(
 			"browser-bin",
 			"Browser",
-			"Auto-detect Chrome, Chromium, or Edge",
-			deps.browserOk,
-			deps.browserVersion || "Ready",
+			effectiveDeps.browserPath || "Auto-detect Chrome, Chromium, or Edge",
+			effectiveDeps.browserOk,
+			effectiveDeps.browserVersion || "Ready",
 			draft.browserPath,
 			(v) => (draft.browserPath = v),
 			"browser",

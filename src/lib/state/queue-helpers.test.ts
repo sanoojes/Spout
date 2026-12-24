@@ -3,6 +3,7 @@ import type { VideoItem } from "$lib/types";
 import {
 	formatBatchCompleteSummary,
 	isAccessDeniedError,
+	isRateLimitedDetail,
 	isRateLimitError,
 	isRetriableFailure,
 	retryBackoffMs,
@@ -42,6 +43,13 @@ describe("error classifiers", () => {
 		expect(retryBackoffMs(1, "HTTP 429")).toBe(15000);
 		expect(retryBackoffMs(10, "Too many requests")).toBe(120000);
 		expect(retryBackoffMs(3, "throttle.htm")).toBe(60000);
+	});
+
+	test("detects rate-limited progress details", () => {
+		expect(isRateLimitedDetail("Rate-limited (429) — retrying in 15s · 8 conns")).toBe(true);
+		expect(isRateLimitedDetail("Server busy (503) — retrying in 6s")).toBe(true);
+		expect(isRateLimitedDetail("Rate-limited (throttle.htm) — retrying in 15s")).toBe(true);
+		expect(isRateLimitedDetail("2.4 MB/s · 12s left")).toBe(false);
 	});
 
 	test("detects access denied errors", () => {

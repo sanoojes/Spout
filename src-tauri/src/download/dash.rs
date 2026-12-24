@@ -858,6 +858,8 @@ impl DashHostGate {
     const BACKOFF_DEBOUNCE: Duration = Duration::from_millis(1500);
     const RECOVERY_COOLDOWN: Duration = Duration::from_secs(4);
     const RECOVERY_STREAK: usize = 24;
+    const PROBE_COOLDOWN: Duration = Duration::from_secs(20);
+    const PROBE_STREAK: usize = 48;
     const FALLBACK_COOLDOWN_MS: [u64; 5] = [3_000, 6_000, 12_000, 20_000, 30_000];
 
     pub fn clear(&self) {
@@ -1028,26 +1030,40 @@ impl DashHostGate {
         {
             st.throttle_streak = 0;
         }
-        if !auto_mode || was_throttled {
+        if !auto_mode || was_throttled || st.auto_limit >= Self::AUTO_START {
             return None;
         }
+        let probing = st.auto_limit >= st.learned_ceiling;
+        let required_cooldown = if probing {
+            Self::PROBE_COOLDOWN
+        } else {
+            Self::RECOVERY_COOLDOWN
+        };
         if st
             .last_backoff_at
-            .is_some_and(|prev| now.duration_since(prev) < Self::RECOVERY_COOLDOWN)
+            .is_some_and(|prev| now.duration_since(prev) < required_cooldown)
         {
             return None;
         }
+        let required_streak = if probing {
+            Self::PROBE_STREAK
+        } else {
+            Self::RECOVERY_STREAK
+        };
         st.clean_streak += 1;
-        if st.clean_streak < Self::RECOVERY_STREAK {
+        if st.clean_streak < required_streak {
             return None;
         }
         st.clean_streak = 0;
         st.throttle_streak = 0;
-        if st.auto_limit >= st.learned_ceiling {
-            return None;
-        }
         let old = st.auto_limit;
-        let next = (old + 2).min(st.learned_ceiling);
+        let next = if probing {
+            let bumped = (old + 1).min(Self::AUTO_START);
+            st.learned_ceiling = bumped;
+            bumped
+        } else {
+            (old + 2).min(st.learned_ceiling)
+        };
         st.auto_limit = next;
         if next > old {
             drop(st);
@@ -1063,8 +1079,27 @@ impl DashHostGate {
 struct FetchGateCtx<'a> {
     gate: &'a DashHostGate,
     logger: &'a crate::logging::AppLogger,
+    app: &'a AppHandle,
+    active_tasks: &'a std::sync::Mutex<HashMap<u64, crate::state::ActiveTaskSnapshot>>,
+    runtime_tasks: &'a std::sync::Mutex<HashMap<u64, crate::state::RuntimeTaskSnapshot>>,
     task_id: u64,
     auto_mode: bool,
+}
+
+fn format_throttle_ui_detail(reason: &str, decision: &ThrottleDecision) -> String {
+    let wait_secs = decision.cooldown.as_secs_f64().ceil().max(1.0) as u64;
+    let label = if reason.starts_with("503") {
+        "Server busy (503)"
+    } else if reason.starts_with("429") {
+        "Rate-limited (429)"
+    } else {
+        "Rate-limited (throttle.htm)"
+    };
+    let conn_note = decision
+        .scaled
+        .map(|(_, next)| format!(" · {next} conns"))
+        .unwrap_or_default();
+    format!("{label} — retrying in {wait_secs}s{conn_note}")
 }
 
 fn log_throttle_decision(
@@ -1087,6 +1122,23 @@ fn log_throttle_decision(
             ctx.task_id,
             decision.cooldown.as_secs_f64()
         ));
+        let percent = ctx
+            .runtime_tasks
+            .lock()
+            .ok()
+            .and_then(|map| map.get(&ctx.task_id).map(|t| t.progress))
+            .unwrap_or(0);
+        let detail = format_throttle_ui_detail(reason, decision);
+        AppState::update_task_progress(ctx.active_tasks, ctx.task_id, percent, &detail);
+        emit_download_event(
+            ctx.app,
+            ctx.runtime_tasks,
+            DownloadEvent::Progress {
+                id: ctx.task_id,
+                percent,
+                detail,
+            },
+        );
     } else if !scale_note.is_empty() {
         ctx.logger.info(format!(
             "[dash:{}] Segment issue ({reason});{scale_note}",
@@ -1244,6 +1296,9 @@ struct SegmentFetchReq {
     cancel_rx: tokio::sync::watch::Receiver<bool>,
     gate: Arc<DashHostGate>,
     logger: crate::logging::AppLogger,
+    app: AppHandle,
+    active_tasks: Arc<std::sync::Mutex<HashMap<u64, crate::state::ActiveTaskSnapshot>>>,
+    runtime_tasks: Arc<std::sync::Mutex<HashMap<u64, crate::state::RuntimeTaskSnapshot>>>,
     task_id: u64,
     auto_mode: bool,
 }
@@ -1258,6 +1313,9 @@ async fn fetch_segment_task(
         FetchGateCtx {
             gate: &req.gate,
             logger: &req.logger,
+            app: &req.app,
+            active_tasks: &req.active_tasks,
+            runtime_tasks: &req.runtime_tasks,
             task_id: req.task_id,
             auto_mode: req.auto_mode,
         },
@@ -1317,6 +1375,9 @@ async fn download_parallel_tracks(
             let cancel_c = cancel_rx.clone();
             let gate_c = Arc::clone(&gate);
             let logger_c = ctx.state.logger.clone();
+            let app_c = ctx.app.clone();
+            let active_tasks_c = Arc::clone(&ctx.state.active_tasks);
+            let runtime_tasks_c = Arc::clone(&ctx.state.runtime_tasks);
             let task_id = ctx.task_id;
             init_futs.push(async move {
                 let (data, _) = fetch_bytes_with_retry(
@@ -1325,6 +1386,9 @@ async fn download_parallel_tracks(
                     FetchGateCtx {
                         gate: &gate_c,
                         logger: &logger_c,
+                        app: &app_c,
+                        active_tasks: &active_tasks_c,
+                        runtime_tasks: &runtime_tasks_c,
                         task_id,
                         auto_mode,
                     },
@@ -1389,6 +1453,9 @@ async fn download_parallel_tracks(
                 cancel_rx: cancel_rx.clone(),
                 gate: Arc::clone(&gate),
                 logger: ctx.state.logger.clone(),
+                app: ctx.app.clone(),
+                active_tasks: Arc::clone(&ctx.state.active_tasks),
+                runtime_tasks: Arc::clone(&ctx.state.runtime_tasks),
                 task_id: ctx.task_id,
                 auto_mode,
             }));
@@ -1407,6 +1474,9 @@ async fn download_parallel_tracks(
                     cancel_rx: cancel_rx.clone(),
                     gate: Arc::clone(&gate),
                     logger: ctx.state.logger.clone(),
+                    app: ctx.app.clone(),
+                    active_tasks: Arc::clone(&ctx.state.active_tasks),
+                    runtime_tasks: Arc::clone(&ctx.state.runtime_tasks),
                     task_id: ctx.task_id,
                     auto_mode,
                 }));
@@ -1768,6 +1838,9 @@ pub async fn run_dash_download(
         FetchGateCtx {
             gate: &state.dash_host_gate,
             logger: &state.logger,
+            app,
+            active_tasks: &state.active_tasks,
+            runtime_tasks: &state.runtime_tasks,
             task_id,
             auto_mode,
         },
@@ -2079,6 +2152,44 @@ mod tests {
     }
 
     #[test]
+    fn dash_host_gate_should_probe_above_learned_ceiling_after_sustained_stability() {
+        let gate = DashHostGate::default();
+        let host = "recover.sharepoint.test";
+        let t0 = Instant::now();
+
+        // Throttle twice: 16 -> 8 (ceiling 14), then 8 -> 4 (ceiling 6).
+        gate.record_throttle_at(host, t0, true, true, None, 0);
+        let t1 = t0 + Duration::from_secs(4);
+        let d2 = gate.record_throttle_at(host, t1, true, true, None, 0);
+        assert_eq!(d2.scaled, Some((8, 4)));
+
+        // Fast recovery back to learned_ceiling (4 -> 6) after RECOVERY_COOLDOWN + RECOVERY_STREAK.
+        let t_recover = t1 + Duration::from_secs(5);
+        for _ in 0..23 {
+            assert_eq!(gate.record_success_at(host, t_recover, true, false), None);
+        }
+        assert_eq!(
+            gate.record_success_at(host, t_recover, true, false),
+            Some((4, 6))
+        );
+
+        // Should NOT probe past ceiling before PROBE_COOLDOWN.
+        for _ in 0..48 {
+            assert_eq!(gate.record_success_at(host, t_recover, true, false), None);
+        }
+
+        // After PROBE_COOLDOWN + PROBE_STREAK, gently probes upward (6 -> 7).
+        let t_probe = t1 + Duration::from_secs(21);
+        for _ in 0..47 {
+            assert_eq!(gate.record_success_at(host, t_probe, true, false), None);
+        }
+        assert_eq!(
+            gate.record_success_at(host, t_probe, true, false),
+            Some((6, 7))
+        );
+    }
+
+    #[test]
     fn throttle_streak_should_not_reset_on_first_success_after_cooldown() {
         let gate = DashHostGate::default();
         let host = "sticky.sharepoint.test";
@@ -2095,6 +2206,32 @@ mod tests {
 
         let d2 = gate.record_throttle_at(host, after_cooldown, true, true, None, 0);
         assert_eq!(d2.cooldown, Duration::from_secs(6));
+    }
+
+    #[test]
+    fn format_throttle_ui_detail_should_match_reason_and_scale() {
+        let d = ThrottleDecision {
+            cooldown: Duration::from_millis(14_200),
+            scaled: Some((16, 8)),
+            debounced: false,
+        };
+        assert_eq!(
+            super::format_throttle_ui_detail("429 Too Many Requests", &d),
+            "Rate-limited (429) — retrying in 15s · 8 conns"
+        );
+        let d2 = ThrottleDecision {
+            cooldown: Duration::from_secs(6),
+            scaled: None,
+            debounced: false,
+        };
+        assert_eq!(
+            super::format_throttle_ui_detail("503 Service Unavailable", &d2),
+            "Server busy (503) — retrying in 6s"
+        );
+        assert_eq!(
+            super::format_throttle_ui_detail("throttle.htm", &d2),
+            "Rate-limited (throttle.htm) — retrying in 6s"
+        );
     }
 
     #[test]

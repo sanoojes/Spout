@@ -58,6 +58,17 @@ export function isRateLimitError(error: string): boolean {
 	return RATE_LIMIT_PATTERNS.some((pattern) => lower.includes(pattern));
 }
 
+export function isRateLimitedDetail(detail: string): boolean {
+	const lower = detail.toLowerCase();
+	return (
+		lower.includes("rate-limit") ||
+		lower.includes("rate limit") ||
+		lower.includes("server busy") ||
+		lower.includes("throttle.htm") ||
+		lower.includes("throttled")
+	);
+}
+
 export function retryBackoffMs(attempt: number, error = ""): number {
 	const table = isRateLimitError(error) ? [15000, 30000, 60000, 120000] : [2000, 4000, 8000, 12000];
 	return table[Math.min(table.length - 1, Math.max(0, attempt - 1))];

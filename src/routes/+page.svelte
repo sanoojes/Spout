@@ -25,7 +25,11 @@
 	import { Spinner } from "$lib/components/ui/spinner";
 	import { LogsState } from "$lib/state/logs.svelte";
 	import { QueueState } from "$lib/state/queue.svelte";
-	import { SettingsState } from "$lib/state/settings.svelte";
+	import {
+		formatMissingTools,
+		getMissingRequiredTools,
+		SettingsState,
+	} from "$lib/state/settings.svelte";
 	import type { AppSettings } from "$lib/types";
 
 	const settingsState = new SettingsState();
@@ -45,12 +49,11 @@
 
 	let missingTools = $derived.by(() => {
 		if (!settingsState.initialized) return [];
-		const missing: string[] = [];
-		if (!settingsState.deps.ffmpegOk) missing.push("ffmpeg");
-		if (!settingsState.deps.ytdlpOk) missing.push("yt-dlp");
-		if (!settingsState.deps.browserOk) missing.push("Chromium");
-		return missing;
+		return getMissingRequiredTools(settingsState.current.downloader, settingsState.deps);
 	});
+	let missingToolsLabel = $derived(
+		formatMissingTools(missingTools, settingsState.current.downloader),
+	);
 
 	onMount(() => {
 		let disposed = false;
@@ -177,7 +180,7 @@
 		<div class="border-b px-4 py-3 sm:px-6">
 			<Alert.Root variant="destructive">
 				<TriangleAlertIcon />
-				<Alert.Title>Missing {missingTools.join(" and ")}</Alert.Title>
+				<Alert.Title>Missing {missingToolsLabel}</Alert.Title>
 				<Alert.Description>Install on PATH or set custom paths in Settings</Alert.Description>
 				<Alert.Action>
 					<Button size="sm" variant="outline" onclick={() => openSettings("engine")}>
@@ -270,9 +273,11 @@
 		}}
 		onClearSession={async () => {
 			await settingsState.clearSession();
+			queueState.resetAuthVerified();
 			queueState.clearKnownAccessDenied();
 		}}
 		onClearAccessDenied={() => queueState.clearKnownAccessDenied()}
+		onRefreshDeps={(paths) => settingsState.refreshDependencies(paths)}
 		onResetApp={async () => {
 			const defaults = await settingsState.resetAll();
 			queueState.resetAll();

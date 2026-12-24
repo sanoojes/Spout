@@ -4,6 +4,7 @@
 	import TriangleAlertIcon from "@lucide/svelte/icons/triangle-alert";
 	import { Button } from "$lib/components/ui/button";
 	import { Progress } from "$lib/components/ui/progress";
+	import { isRateLimitedDetail } from "$lib/state/queue-helpers";
 	import type { VideoItem } from "$lib/types";
 
 	interface Props {
@@ -17,6 +18,9 @@
 	let isSignIn = $derived(
 		item.status === "extracting" && item.detail.toLowerCase().includes("sign-in"),
 	);
+	let isRateLimited = $derived(
+		(item.status === "downloading" || item.status === "queued") && isRateLimitedDetail(item.detail),
+	);
 </script>
 
 {#if item.status === "downloading"}
@@ -28,7 +32,12 @@
 			</span>
 		</div>
 		{#if item.detail}
-			<span class="text-muted-foreground truncate text-xs tabular-nums">
+			<span
+				class={[
+					"truncate text-xs tabular-nums",
+					isRateLimited ? "text-warning" : "text-muted-foreground",
+				]}
+			>
 				{item.detail}
 			</span>
 		{/if}
@@ -62,7 +71,12 @@
 		</span>
 	</div>
 {:else if item.status === "queued"}
-	<span class="text-muted-foreground truncate text-xs tabular-nums">
+	<span
+		class={[
+			"truncate text-xs tabular-nums",
+			isRateLimited ? "text-warning" : "text-muted-foreground",
+		]}
+	>
 		{item.detail || (queuePosition ? `Up next (#${queuePosition})` : "Waiting for slot")}
 	</span>
 {:else}

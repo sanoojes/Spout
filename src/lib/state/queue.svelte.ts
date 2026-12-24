@@ -39,7 +39,11 @@ import {
 	parseQueueInput,
 	type AddInputResult,
 } from "$lib/state/queue-input";
-import type { SettingsState } from "$lib/state/settings.svelte";
+import {
+	formatMissingTools,
+	getMissingRequiredTools,
+	type SettingsState,
+} from "$lib/state/settings.svelte";
 import type {
 	AccessDeniedChoice,
 	AccessDeniedPrompt,
@@ -78,6 +82,7 @@ export class QueueState {
 	private retryTimers = new Map<number, ReturnType<typeof setTimeout>>();
 	private knownAccessDenied = new SvelteMap<string, PersistedAccessDeniedEntry>();
 	private pendingStartTargetIds: number[] | null = null;
+	private sessionAuthVerified = false;
 	private runGeneration = 0;
 	private nextId = 1;
 	private unlistenEvents: UnlistenFn | null = null;
@@ -330,6 +335,9 @@ export class QueueState {
 
 		if (this.activeCount > 0) {
 			this.batchIds = this.activeItems.map((i) => i.id);
+			if (this.items.some((i) => i.status === "downloading")) {
+				this.sessionAuthVerified = true;
+			}
 		}
 		for (const prompt of pendingConflicts) {
 			this.enqueueConflict(prompt);
@@ -749,7 +757,12 @@ export class QueueState {
 		void this.persist();
 	}
 
+	resetAuthVerified(): void {
+		this.sessionAuthVerified = false;
+	}
+
 	resetAll(): void {
+		this.sessionAuthVerified = false;
 		this.clearAllRetryTimers();
 		this.pendingAction.clear();
 		this.scheduledQueue = [];
@@ -776,28 +789,10 @@ export class QueueState {
 			}
 			return true;
 		}
-		if (!this.settingsState.deps.browserOk) {
-			toast.error("Chromium is missing. Check Settings.");
-			return false;
-		}
 		const downloader = this.settingsState.current.downloader;
-		const needsFfmpeg =
-			downloader === "auto" || downloader === "dash-mpd" || downloader === "ffmpeg";
-		const needsYtdlp = downloader === "yt-dlp" || downloader === "direct";
-		if (
-			downloader === "auto" &&
-			!this.settingsState.deps.ffmpegOk &&
-			!this.settingsState.deps.ytdlpOk
-		) {
-			toast.error("FFmpeg or yt-dlp is missing. Check Settings.");
-			return false;
-		}
-		if (needsFfmpeg && !this.settingsState.deps.ffmpegOk) {
-			toast.error("FFmpeg is missing. Check Settings.");
-			return false;
-		}
-		if (needsYtdlp && !this.settingsState.deps.ytdlpOk) {
-			toast.error("yt-dlp is missing. Check Settings.");
+		const missing = getMissingRequiredTools(downloader, this.settingsState.deps);
+		if (missing.length > 0) {
+			toast.error(`Missing ${formatMissingTools(missing, downloader)}. Check Settings.`);
 			return false;
 		}
 		return true;
@@ -988,7 +983,9 @@ export class QueueState {
 	}
 
 	private pumpQueue(): void {
-		const maxConcurrent = Math.max(1, Math.min(3, this.settingsState.current.concurrency));
+		const configured = Math.max(1, Math.min(3, this.settingsState.current.concurrency));
+		// Gate concurrency to 1 until the first item verifies sign-in so we never open multiple login tabs.
+		const maxConcurrent = this.sessionAuthVerified ? configured : 1;
 		while (this.activeCount < maxConcurrent) {
 			const next = this.dequeueNextRunnable();
 			if (!next) break;
@@ -1075,6 +1072,10 @@ export class QueueState {
 				}
 				this.syncWindowProgress();
 				void this.persist();
+				if (!this.sessionAuthVerified) {
+					this.sessionAuthVerified = true;
+					this.pumpQueue();
+				}
 				break;
 			}
 			case "progress":
@@ -1104,6 +1105,7 @@ export class QueueState {
 					item.outputFormat = parsed.format;
 				}
 				void this.persist();
+				this.sessionAuthVerified = true;
 				this.pumpQueue();
 				this.finalizeBatchIfIdle();
 				break;
@@ -1195,6 +1197,7 @@ export class QueueState {
 		}
 
 		// Closing the sign-in window is an explicit user pause: cancel remaining run instead of popping Chromium back up.
+		this.sessionAuthVerified = false;
 		const hadActiveRun = this.queuedCount > 0 || this.activeCount > 1;
 		this.pauseRunState(item.id);
 		void stopAllDownloads().catch(() => {});
