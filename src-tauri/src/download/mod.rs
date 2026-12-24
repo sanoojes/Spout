@@ -17,6 +17,19 @@ use crate::state::{OutputFormat, RuntimeTaskSnapshot};
 
 pub const DEFAULT_TEMP_DIR_NAME: &str = "spoutTmp";
 
+/// Resolves once `rx` becomes `true`, or pends forever if the sender is dropped.
+pub async fn wait_for_cancel(rx: &mut tokio::sync::watch::Receiver<bool>) {
+    if *rx.borrow_and_update() {
+        return;
+    }
+    while rx.changed().await.is_ok() {
+        if *rx.borrow() {
+            return;
+        }
+    }
+    std::future::pending::<()>().await;
+}
+
 /// Resolves the single shared temp folder (`<out_dir>/spoutTmp` or custom override)
 /// and returns `(path, is_managed_default)`.
 pub fn resolve_temp_dir(out_dir: &Path, configured_tmp: &str) -> (PathBuf, bool) {

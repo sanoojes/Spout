@@ -105,6 +105,24 @@ fn is_access_denied_url(raw_url: &str) -> bool {
     raw_url.to_ascii_lowercase().contains("accessdenied.aspx")
 }
 
+fn throttled_error(payload: Option<&ExtractorPayload>) -> AppError {
+    let msg = payload
+        .and_then(|p| p.message.as_deref().or(p.name.as_deref()))
+        .map(str::trim)
+        .filter(|m| !m.is_empty())
+        .map(|m| {
+            if m.to_ascii_lowercase().contains("throttle") {
+                m.to_string()
+            } else {
+                format!("SharePoint throttled request (throttle.htm): {m}")
+            }
+        })
+        .unwrap_or_else(|| {
+            "SharePoint throttled request (throttle.htm). Try again shortly.".to_string()
+        });
+    AppError::Process(msg)
+}
+
 fn access_denied_message(payload: &ExtractorPayload) -> String {
     payload
         .message
@@ -190,9 +208,17 @@ async fn acquire_visible_session_and_tab(
     app: &AppHandle,
     state: &AppState,
     target_url: &str,
+    cancel_rx: Option<&mut watch::Receiver<bool>>,
 ) -> Result<(Arc<ChromiumSession>, BrowserTab), AppError> {
     // Only serialize browser startup / tab creation; multiple tabs load and extract concurrently.
-    let _launch_guard = state.extractor_lock.lock().await;
+    let _launch_guard = match cancel_rx {
+        Some(rx) => tokio::select! {
+            biased;
+            () = wait_for_cancel(rx) => return Err(AppError::Aborted),
+            guard = state.extractor_lock.lock() => guard,
+        },
+        None => state.extractor_lock.lock().await,
+    };
 
     let cached = state.persistent_browser.lock().await.clone();
     if let Some(existing) = cached {
@@ -841,16 +867,7 @@ struct ExtractionRun<'a, F> {
     captured_title: String,
 }
 
-async fn wait_for_cancel(cancel_rx: &mut watch::Receiver<bool>) {
-    if *cancel_rx.borrow_and_update() {
-        return;
-    }
-    while cancel_rx.changed().await.is_ok() {
-        if *cancel_rx.borrow() {
-            return;
-        }
-    }
-}
+use crate::download::wait_for_cancel;
 
 impl<F: Fn(&str)> ExtractionRun<'_, F> {
     async fn request_attention(&mut self, title: &str, body: &str) {
@@ -1285,6 +1302,9 @@ impl<F: Fn(&str)> ExtractionRun<'_, F> {
                 }
                 ev = self.tab.events_rx.recv() => match ev {
                     Some(BrowserEvent::TopNavigated(url)) => {
+                        if crate::sharepoint::g_file_info::is_throttle_url(&url) {
+                            return Err(throttled_error(None));
+                        }
                         self.on_top_navigated(&url, true).await;
                     }
                     Some(BrowserEvent::Payload(payload)) => {
@@ -1292,6 +1312,9 @@ impl<F: Fn(&str)> ExtractionRun<'_, F> {
                             self.latest_page_url.clone_from(&payload.page_url);
                         }
                         match payload.kind.as_str() {
+                            "throttled" => {
+                                return Err(throttled_error(Some(&payload)));
+                            }
                             "access_denied" => {
                                 return Err(AppError::AccessDenied(access_denied_message(&payload)));
                             }
@@ -1380,13 +1403,18 @@ impl<F: Fn(&str)> ExtractionRun<'_, F> {
             };
             match recv {
                 Ok(Some(BrowserEvent::TopNavigated(url))) => {
+                    if crate::sharepoint::g_file_info::is_throttle_url(&url) {
+                        return Err(throttled_error(None));
+                    }
                     self.on_top_navigated(&url, false).await;
                 }
                 Ok(Some(BrowserEvent::Payload(payload))) => {
                     if !payload.page_url.is_empty() {
                         self.latest_page_url.clone_from(&payload.page_url);
                     }
-                    if payload.kind == "access_denied" {
+                    if payload.kind == "throttled" {
+                        return Err(throttled_error(Some(&payload)));
+                    } else if payload.kind == "access_denied" {
                         return Err(AppError::AccessDenied(access_denied_message(&payload)));
                     } else if matches!(payload.kind.as_str(), "sp_api_bearer" | "transcript_meta") {
                         self.capture_payload_hints(&payload);
@@ -1432,13 +1460,18 @@ impl<F: Fn(&str)> ExtractionRun<'_, F> {
             };
             match recv {
                 Ok(Some(BrowserEvent::TopNavigated(url))) => {
+                    if crate::sharepoint::g_file_info::is_throttle_url(&url) {
+                        return Err(throttled_error(None));
+                    }
                     self.on_top_navigated(&url, false).await;
                 }
                 Ok(Some(BrowserEvent::Payload(payload))) => {
                     if !payload.page_url.is_empty() {
                         self.latest_page_url.clone_from(&payload.page_url);
                     }
-                    if payload.kind == "access_denied" {
+                    if payload.kind == "throttled" {
+                        return Err(throttled_error(Some(&payload)));
+                    } else if payload.kind == "access_denied" {
                         return Err(AppError::AccessDenied(access_denied_message(&payload)));
                     } else if matches!(payload.kind.as_str(), "sp_api_bearer" | "transcript_meta") {
                         self.capture_payload_hints(&payload);
@@ -1517,7 +1550,8 @@ where
         .info(format!("Extracting metadata via Chromium: {video_url}"));
     on_status("Opening Chromium tab...");
 
-    let (session, mut tab) = acquire_visible_session_and_tab(app, state, video_url).await?;
+    let (session, mut tab) =
+        acquire_visible_session_and_tab(app, state, video_url, Some(cancel_rx)).await?;
     on_status("Loading SharePoint page...");
 
     let mut run = ExtractionRun {
@@ -1964,7 +1998,7 @@ where
     let first_root = first_caps.get(1).map_or_default(|m| m.as_str());
 
     on_status("Opening Chromium tab...");
-    let (session, mut tab) = acquire_visible_session_and_tab(app, state, first).await?;
+    let (session, mut tab) = acquire_visible_session_and_tab(app, state, first, None).await?;
     on_status("Loading SharePoint folder...");
     let first_marker = format!("/{first_root}/");
 

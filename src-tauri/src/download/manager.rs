@@ -10,6 +10,7 @@ use crate::download::ytdlp::{format_bytes, run_ytdlp_download};
 use crate::download::{
     DownloadEvent, DownloadTarget, cleanup_empty_managed_tmp, emit_download_event,
     move_file_with_fallback, remove_task_temp_files, resolve_temp_dir, task_temp_prefix,
+    wait_for_cancel,
 };
 use crate::error::AppError;
 use crate::sharepoint::extractor_window::{ExtractOptions, extract_video_data};
@@ -144,16 +145,31 @@ fn pick_unique_output(
     (final_path, chosen_stem, format)
 }
 
+struct TargetPathRequest<'a> {
+    out_dir: &'a Path,
+    initial_title: &'a str,
+    initial_format: OutputFormat,
+    conflict_mode: ConflictMode,
+}
+
 async fn resolve_target_output_path(
     app: &AppHandle,
     state: &AppState,
     task_id: u64,
-    out_dir: &Path,
-    initial_title: &str,
-    initial_format: OutputFormat,
-    conflict_mode: ConflictMode,
+    req: TargetPathRequest<'_>,
+    cancel_rx: &mut tokio::sync::watch::Receiver<bool>,
 ) -> Option<(PathBuf, String, OutputFormat)> {
-    let _prompt_guard = state.conflict_prompt_lock.lock().await;
+    let TargetPathRequest {
+        out_dir,
+        initial_title,
+        initial_format,
+        conflict_mode,
+    } = req;
+    let _prompt_guard = tokio::select! {
+        biased;
+        () = wait_for_cancel(cancel_rx) => return None,
+        guard = state.conflict_prompt_lock.lock() => guard,
+    };
     let effective_conflict_mode = state
         .settings
         .lock()
@@ -163,6 +179,9 @@ async fn resolve_target_output_path(
     let mut current_format = initial_format;
 
     loop {
+        if *cancel_rx.borrow() {
+            return None;
+        }
         let ext = current_format.extension();
         let base = base_output_path(out_dir, &current_title, current_format);
         let in_use = is_output_path_in_use(state, task_id, &base);
@@ -182,6 +201,9 @@ async fn resolve_target_output_path(
                 ));
             }
             ConflictMode::Overwrite if !in_use => {
+                if *cancel_rx.borrow() {
+                    return None;
+                }
                 if base.exists() {
                     let _ = std::fs::remove_file(&base);
                 }
@@ -253,7 +275,11 @@ async fn resolve_target_output_path(
         );
         let _ = app.emit("file-conflict", &prompt);
 
-        let decision = rx.await;
+        let decision = tokio::select! {
+            biased;
+            () = wait_for_cancel(cancel_rx) => Ok(FileConflictDecision::Cancel),
+            res = rx => res,
+        };
         state.clear_conflict(task_id);
 
         match decision {
@@ -462,6 +488,10 @@ fn is_non_retriable_auto_error(err: &AppError) -> bool {
                 || lower.contains("http 429")
                 || lower.contains("http error 429")
                 || lower.contains("too many requests")
+                || lower.contains("http 503")
+                || lower.contains("http error 503")
+                || lower.contains("server too busy")
+                || lower.contains("throttle.htm")
                 || lower.contains("failed to launch")
                 || lower.contains("no such file or directory")
         }
@@ -567,27 +597,48 @@ async fn run_auto_video_download(
     )))
 }
 
-pub async fn execute_video_task(
-    app: &AppHandle,
-    state: &AppState,
-    task_id: u64,
-    video_url: String,
-    custom_title: Option<String>,
-    output_format: Option<OutputFormat>,
-    settings: AppSettings,
-) {
+pub struct VideoTaskRequest {
+    pub task_id: u64,
+    pub video_url: String,
+    pub custom_title: Option<String>,
+    pub output_format: Option<OutputFormat>,
+    pub settings: AppSettings,
+    pub cancel: (
+        tokio::sync::watch::Sender<bool>,
+        tokio::sync::watch::Receiver<bool>,
+    ),
+}
+
+pub async fn execute_video_task(app: &AppHandle, state: &AppState, request: VideoTaskRequest) {
+    let VideoTaskRequest {
+        task_id,
+        video_url,
+        custom_title,
+        output_format,
+        settings,
+        cancel: (cancel_tx, mut cancel_rx),
+    } = request;
     let settings = settings.normalized();
     let requested_format = output_format
         .or_else(|| custom_title.as_deref().and_then(extract_explicit_format))
         .unwrap_or(settings.output_format);
     let transcript_only = requested_format.is_transcript();
     let fetch_transcript = transcript_only || settings.subtitles != SubtitleMode::Off;
-    let (cancel_tx, mut cancel_rx) = state.register_task_cancel(task_id);
     let cancel_guard = TaskCancelGuard {
         state,
         task_id,
         sender: cancel_tx,
     };
+
+    if *cancel_rx.borrow() {
+        state.remove_task_status(task_id);
+        emit_download_event(
+            app,
+            &state.runtime_tasks,
+            DownloadEvent::Stopped { id: task_id },
+        );
+        return;
+    }
 
     state.upsert_task_status(task_id, None, "Loading", 0, "Starting Chromium");
     emit_download_event(
@@ -761,10 +812,13 @@ pub async fn execute_video_task(
         app,
         state,
         task_id,
-        &out_dir,
-        &title,
-        resolved_format,
-        settings.conflict_mode,
+        TargetPathRequest {
+            out_dir: &out_dir,
+            initial_title: &title,
+            initial_format: resolved_format,
+            conflict_mode: settings.conflict_mode,
+        },
+        &mut cancel_rx,
     )
     .await
     else {
@@ -789,13 +843,10 @@ pub async fn execute_video_task(
     let out_file_str = out_file.to_string_lossy().into_owned();
 
     let sem = state.current_semaphore();
-    let permit = if *cancel_rx.borrow() {
-        None
-    } else {
-        tokio::select! {
-            p = sem.acquire_owned() => p.ok(),
-            _ = cancel_rx.changed() => None,
-        }
+    let permit = tokio::select! {
+        biased;
+        () = wait_for_cancel(&mut cancel_rx) => None,
+        p = sem.acquire_owned() => p.ok(),
     };
     let Some(_permit) = permit else {
         state.remove_task_status(task_id);
@@ -1025,22 +1076,26 @@ pub async fn execute_video_task(
     }
 }
 
+fn abort_download_handle(mut handle: crate::state::ActiveDownloadHandle) {
+    handle.aborted.store(true, Ordering::SeqCst);
+    if let Some(tx) = handle.cancel_tx.take() {
+        let _ = tx.send(());
+    }
+    #[cfg(target_os = "windows")]
+    if let Some(pid) = handle.pid {
+        let _ = crate::std_command("taskkill")
+            .args(["/PID", &pid.to_string(), "/F", "/T"])
+            .spawn();
+    }
+}
+
 pub fn cancel_task(state: &AppState, task_id: u64) {
     state.trigger_task_cancel(task_id);
     state.resolve_conflict(task_id, FileConflictDecision::Cancel);
     if let Ok(mut map) = state.active_downloads.lock()
-        && let Some(mut handle) = map.remove(&task_id)
+        && let Some(handle) = map.remove(&task_id)
     {
-        handle.aborted.store(true, Ordering::SeqCst);
-        if let Some(tx) = handle.cancel_tx.take() {
-            let _ = tx.send(());
-        }
-        #[cfg(target_os = "windows")]
-        if let Some(pid) = handle.pid {
-            let _ = crate::std_command("taskkill")
-                .args(["/PID", &pid.to_string(), "/F", "/T"])
-                .spawn();
-        }
+        abort_download_handle(handle);
     }
 }
 
@@ -1054,13 +1109,13 @@ pub fn cancel_all_tasks(state: &AppState) {
     for id in conflict_ids {
         state.resolve_conflict(id, FileConflictDecision::Cancel);
     }
-    let ids: Vec<u64> = state
+    let handles: Vec<_> = state
         .active_downloads
         .lock()
-        .map(|m| m.keys().copied().collect())
+        .map(|mut m| m.drain().map(|(_, h)| h).collect())
         .unwrap_or_default();
-    for id in ids {
-        cancel_task(state, id);
+    for handle in handles {
+        abort_download_handle(handle);
     }
 }
 
@@ -1095,8 +1150,14 @@ mod tests {
         assert!(is_non_retriable_auto_error(&AppError::Process(
             "Failed to launch FFmpeg for muxing: No such file or directory".to_string()
         )));
-        assert!(!is_non_retriable_auto_error(&AppError::Process(
+        assert!(is_non_retriable_auto_error(&AppError::Process(
             "DASH manifest HTTP 503".to_string()
+        )));
+        assert!(is_non_retriable_auto_error(&AppError::Process(
+            "SharePoint throttled request (throttle.htm) after 12 attempt(s)".to_string()
+        )));
+        assert!(!is_non_retriable_auto_error(&AppError::Process(
+            "DASH manifest HTTP 502".to_string()
         )));
     }
 
@@ -1128,5 +1189,100 @@ mod tests {
             Some(OutputFormat::Mp3)
         );
         assert_eq!(extract_explicit_format("Module 01.2"), None);
+    }
+
+    #[tokio::test]
+    async fn cancel_task_should_signal_watch_conflict_and_active_handle() {
+        use crate::state::{ActiveDownloadHandle, AppState, FileConflictDecision};
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        let state = AppState::default();
+        let (_cancel_tx, mut cancel_rx) = state.register_task_cancel(7);
+        let (conflict_tx, conflict_rx) = tokio::sync::oneshot::channel();
+        state
+            .pending_conflicts
+            .lock()
+            .unwrap()
+            .insert(7, conflict_tx);
+        let aborted = Arc::new(AtomicBool::new(false));
+        let (abort_tx, abort_rx) = tokio::sync::oneshot::channel();
+        state.active_downloads.lock().unwrap().insert(
+            7,
+            ActiveDownloadHandle {
+                aborted: Arc::clone(&aborted),
+                cancel_tx: Some(abort_tx),
+                #[cfg(target_os = "windows")]
+                pid: None,
+            },
+        );
+
+        super::cancel_task(&state, 7);
+
+        assert!(*cancel_rx.borrow_and_update());
+        assert!(matches!(
+            conflict_rx.await.ok(),
+            Some(FileConflictDecision::Cancel)
+        ));
+        assert!(aborted.load(Ordering::SeqCst));
+        assert!(abort_rx.await.is_ok());
+        assert!(state.active_downloads.lock().unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn cancel_all_tasks_should_abort_every_registered_task() {
+        use crate::state::{ActiveDownloadHandle, AppState, FileConflictDecision};
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        let state = AppState::default();
+        let (_tx1, rx1) = state.register_task_cancel(1);
+        let (_tx2, rx2) = state.register_task_cancel(2);
+        let (ctx1, crx1) = tokio::sync::oneshot::channel();
+        let (ctx2, crx2) = tokio::sync::oneshot::channel();
+        {
+            let mut conflicts = state.pending_conflicts.lock().unwrap();
+            conflicts.insert(1, ctx1);
+            conflicts.insert(2, ctx2);
+        }
+        let aborted1 = Arc::new(AtomicBool::new(false));
+        let aborted2 = Arc::new(AtomicBool::new(false));
+        {
+            let mut active = state.active_downloads.lock().unwrap();
+            active.insert(
+                1,
+                ActiveDownloadHandle {
+                    aborted: Arc::clone(&aborted1),
+                    cancel_tx: None,
+                    #[cfg(target_os = "windows")]
+                    pid: None,
+                },
+            );
+            active.insert(
+                2,
+                ActiveDownloadHandle {
+                    aborted: Arc::clone(&aborted2),
+                    cancel_tx: None,
+                    #[cfg(target_os = "windows")]
+                    pid: None,
+                },
+            );
+        }
+
+        super::cancel_all_tasks(&state);
+
+        assert!(*rx1.borrow());
+        assert!(*rx2.borrow());
+        assert!(matches!(
+            crx1.await.ok(),
+            Some(FileConflictDecision::Cancel)
+        ));
+        assert!(matches!(
+            crx2.await.ok(),
+            Some(FileConflictDecision::Cancel)
+        ));
+        assert!(aborted1.load(Ordering::SeqCst));
+        assert!(aborted2.load(Ordering::SeqCst));
+        assert!(state.active_downloads.lock().unwrap().is_empty());
     }
 }

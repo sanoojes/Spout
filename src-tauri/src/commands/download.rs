@@ -1,8 +1,8 @@
 use tauri::{AppHandle, Manager, State};
 
 use crate::download::manager::{
-    base_output_path, cancel_all_tasks, cancel_task, execute_video_task, extract_explicit_format,
-    resolve_output_dir,
+    VideoTaskRequest, base_output_path, cancel_all_tasks, cancel_task, execute_video_task,
+    extract_explicit_format, resolve_output_dir,
 };
 use crate::state::{
     AppSettings, AppState, FileConflictDecision, FileConflictPrompt, OutputFormat, QueueSummary,
@@ -35,17 +35,21 @@ pub async fn start_video_download(
     if !state.begin_runtime_task(task_id, &video_url) {
         return Ok(());
     }
+    let cancel = state.register_task_cancel(task_id);
 
     tauri::async_runtime::spawn(async move {
         let app_state = app.state::<AppState>();
         execute_video_task(
             &app,
             &app_state,
-            task_id,
-            video_url,
-            custom_title,
-            output_format,
-            effective_settings,
+            VideoTaskRequest {
+                task_id,
+                video_url,
+                custom_title,
+                output_format,
+                settings: effective_settings,
+                cancel,
+            },
         )
         .await;
     });

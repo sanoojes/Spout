@@ -39,15 +39,28 @@
 	}: Props = $props();
 
 	let runningCount = $derived(activeCount + queuedCount);
-	let stopLabel = $derived(runningCount > 1 ? `Stop all (${runningCount})` : "Stop");
-	let stopAriaLabel = $derived.by(() => {
-		if (runningCount <= 1) {
-			return activeCount === 1 ? "Stop current download" : "Unqueue waiting download";
+	let hasSplitStop = $derived(activeCount > 0 && queuedCount > 0);
+	let onlyQueued = $derived(activeCount === 0 && queuedCount > 0);
+	let stopIcon = $derived(onlyQueued ? ListXIcon : SquareIcon);
+	let stopLabel = $derived.by(() => {
+		if (onlyQueued) {
+			return queuedCount > 1 ? `Unqueue (${queuedCount})` : "Unqueue";
 		}
-		if (activeCount > 0 && queuedCount > 0) {
+		return runningCount > 1 ? `Stop all (${runningCount})` : "Stop";
+	});
+	let stopAriaLabel = $derived.by(() => {
+		if (hasSplitStop) {
 			return `Stop all (${activeCount} active, ${queuedCount} queued)`;
 		}
-		return `Stop all ${runningCount} downloads`;
+		if (onlyQueued) {
+			return queuedCount > 1
+				? `Unqueue ${queuedCount} waiting downloads`
+				: "Unqueue waiting download";
+		}
+		if (activeCount > 1) {
+			return `Stop all ${activeCount} active downloads`;
+		}
+		return activeCount === 1 ? "Stop current download" : "Stop downloads";
 	});
 </script>
 
@@ -57,13 +70,14 @@
 	variant: ButtonVariant,
 	onclick: () => void,
 	ariaLabel = label,
+	extraClass = "",
 )}
 	<Tooltip.Root>
 		<Tooltip.Trigger>
 			{#snippet child({ props })}
 				<Button
 					{...props}
-					class="sm:hidden"
+					class={["sm:hidden", extraClass]}
 					size="icon-sm"
 					{variant}
 					{onclick}
@@ -76,7 +90,7 @@
 		<Tooltip.Content>{label}</Tooltip.Content>
 	</Tooltip.Root>
 
-	<Button class="hidden tabular-nums sm:inline-flex" size="sm" {variant} {onclick}>
+	<Button class={["hidden tabular-nums sm:inline-flex", extraClass]} size="sm" {variant} {onclick}>
 		<Icon data-icon="inline-start" />
 		{label}
 	</Button>
@@ -134,20 +148,22 @@
 				)}
 			{/if}
 			{#if canStop}
-				{#if activeCount > 0 && queuedCount > 0}
-					<div class="flex items-center gap-1">
+				{#if hasSplitStop}
+					<div class="inline-flex items-center">
 						{@render responsiveAction(
 							stopLabel,
-							SquareIcon,
+							stopIcon,
 							"destructive",
 							onStopAll,
 							stopAriaLabel,
+							"rounded-r-none",
 						)}
 						<DropdownMenu.Root>
 							<DropdownMenu.Trigger>
 								{#snippet child({ props })}
 									<Button
 										{...props}
+										class="border-destructive/20 w-7 rounded-l-none border-l px-0"
 										size="icon-sm"
 										variant="destructive"
 										aria-label="More stop options"
@@ -171,7 +187,7 @@
 						</DropdownMenu.Root>
 					</div>
 				{:else}
-					{@render responsiveAction(stopLabel, SquareIcon, "destructive", onStopAll, stopAriaLabel)}
+					{@render responsiveAction(stopLabel, stopIcon, "destructive", onStopAll, stopAriaLabel)}
 				{/if}
 			{/if}
 		</div>

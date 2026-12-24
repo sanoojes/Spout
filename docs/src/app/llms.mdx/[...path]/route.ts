@@ -9,6 +9,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/llms.mdx/[..
   return (await docsLlms.serve(`/${path.join("/")}`)) ?? new Response(null, { status: 404 });
 }
 
+// fallow-ignore-next-line unused-export -- Next.js App Router route handler convention
 export async function generateStaticParams() {
   const params: { path: string[] }[] = [];
   for (const file of await docsLlms.files()) {

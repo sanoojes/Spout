@@ -335,9 +335,14 @@ pub async fn probe_pdf_url(
     has_pdf_magic(&head).then_some(PdfProbeHit { filename })
 }
 
+pub fn is_throttle_url(url: &str) -> bool {
+    url.to_ascii_lowercase().contains("throttle.htm")
+}
+
 pub fn is_blocked_or_auth_redirect(url: &str) -> bool {
     let lower = url.to_ascii_lowercase();
     lower.contains("accessdenied.aspx")
+        || lower.contains("throttle.htm")
         || lower.contains("login.microsoftonline.com")
         || lower.contains("login.live.com")
 }
@@ -627,6 +632,12 @@ mod tests {
     fn is_blocked_or_auth_redirect_detects_access_denied_and_login_urls() {
         assert!(is_blocked_or_auth_redirect(
             "https://contoso.sharepoint.com/sites/A/_layouts/15/AccessDenied.aspx?Source=foo"
+        ));
+        assert!(super::is_throttle_url(
+            "https://contoso.sharepoint.com/sites/A/_layouts/15/Throttle.htm"
+        ));
+        assert!(is_blocked_or_auth_redirect(
+            "https://contoso.sharepoint.com/sites/A/_layouts/15/Throttle.htm"
         ));
         assert!(is_blocked_or_auth_redirect(
             "https://login.microsoftonline.com/common/oauth2/authorize"

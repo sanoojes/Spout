@@ -22,11 +22,17 @@ import {
 	isDocumentFormat,
 	isDocumentItem,
 	isPdfUrl,
-	isTranscriptFormat,
 	isTranscriptItem,
 	parseOutputFormat,
 	splitTitleAndFormat,
 } from "$lib/formats";
+import {
+	formatBatchCompleteSummary,
+	isAccessDeniedError,
+	isRateLimitError,
+	isRetriableFailure,
+	retryBackoffMs,
+} from "$lib/state/queue-helpers";
 import {
 	isValidSharePointUrl,
 	normalizePlayerUrl,
@@ -48,62 +54,17 @@ import type {
 	VideoItem,
 } from "$lib/types";
 
-function isRateLimitError(error: string): boolean {
-	const lower = error.toLowerCase();
-	return lower.includes("http 429") || lower.includes("too many requests");
-}
-
-function retryBackoffMs(attempt: number, error = ""): number {
-	const table = isRateLimitError(error) ? [15000, 30000, 45000, 60000] : [2000, 4000, 8000, 12000];
-	return table[Math.min(table.length - 1, Math.max(0, attempt - 1))];
-}
-
-function isRetriableFailure(error: string): boolean {
-	const lower = error.toLowerCase();
-	if (isAccessDeniedError(lower)) return false;
-	return !(
-		lower.includes("drm-protected") ||
-		lower.includes("drm") ||
-		lower.includes("no transcript") ||
-		lower.includes("returned html") ||
-		lower.includes("returned an html page") ||
-		lower.includes("http 400") ||
-		lower.includes("http error 400") ||
-		lower.includes("http 401") ||
-		lower.includes("http error 401") ||
-		lower.includes("401 unauthorized") ||
-		lower.includes("http 403") ||
-		lower.includes("http error 403") ||
-		lower.includes("403 forbidden") ||
-		lower.includes("http 404") ||
-		lower.includes("http error 404") ||
-		lower.includes("404 not found") ||
-		lower.includes("http 410") ||
-		lower.includes("http error 410") ||
-		lower.includes("unsupported url") ||
-		lower.includes("invalid output filename") ||
-		lower.includes("not found. install") ||
-		lower.includes("failed to launch") ||
-		lower.includes("no such file or directory") ||
-		lower.includes("permission denied") ||
-		lower.includes("no space left on device") ||
-		lower.includes("read-only file system") ||
-		lower.includes("not a valid pdf") ||
-		lower.includes("chromium/chrome/edge not found")
-	);
-}
-
-function isAccessDeniedError(error: string): boolean {
-	const lower = error.toLowerCase();
-	return (
-		lower.includes("don't have access") ||
-		lower.includes("need access") ||
-		lower.includes("access denied") ||
-		lower.includes("accessdenied.aspx")
-	);
-}
-
 type PendingTaskAction = "stop" | "skip" | "restart";
+
+const STALE_WHILE_STOPPED_EVENTS = new Set<DownloadEvent["event"]>([
+	"extracting",
+	"started",
+	"progress",
+]);
+
+function isStoppedOrIdle(item: VideoItem): boolean {
+	return item.status === "stopped" || item.status === "idle";
+}
 
 export class QueueState {
 	items = $state<VideoItem[]>([]);
@@ -117,6 +78,7 @@ export class QueueState {
 	private retryTimers = new Map<number, ReturnType<typeof setTimeout>>();
 	private knownAccessDenied = new SvelteMap<string, PersistedAccessDeniedEntry>();
 	private pendingStartTargetIds: number[] | null = null;
+	private runGeneration = 0;
 	private nextId = 1;
 	private unlistenEvents: UnlistenFn | null = null;
 	private unlistenConflicts: UnlistenFn | null = null;
@@ -1017,59 +979,12 @@ export class QueueState {
 	}
 
 	private formatBatchCompleteSummary(completed: VideoItem[], failedCount = 0): string {
-		const dir = this.settingsState.resolvedOutputDir();
-		const failedSuffix = failedCount > 0 ? ` (${failedCount} failed)` : "";
-		let pdfCount = 0;
-		let transcriptCount = 0;
-		let audioCount = 0;
-		let videoCount = 0;
-
-		for (const item of completed) {
-			if (isDocumentItem(item)) {
-				pdfCount += 1;
-				continue;
-			}
-			if (isTranscriptItem(item)) {
-				transcriptCount += 1;
-				continue;
-			}
-			const fmt =
-				item.outputFormat ??
-				splitTitleAndFormat(item.outputPath).format ??
-				this.settingsState.current.outputFormat;
-			if (fmt === "m4a" || fmt === "mp3") {
-				audioCount += 1;
-			} else if (isTranscriptFormat(fmt)) {
-				transcriptCount += 1;
-			} else {
-				videoCount += 1;
-			}
-		}
-
-		if (pdfCount === completed.length) {
-			return `${pdfCount} ${pdfCount === 1 ? "PDF" : "PDFs"} ready in ${dir}${failedSuffix}`;
-		}
-		if (transcriptCount === completed.length) {
-			return `${transcriptCount} ${transcriptCount === 1 ? "transcript" : "transcripts"} ready in ${dir}${failedSuffix}`;
-		}
-		if (pdfCount === 0 && transcriptCount === 0) {
-			if (audioCount === completed.length) {
-				return `${audioCount} ${audioCount === 1 ? "audio file" : "audio files"} ready in ${dir}${failedSuffix}`;
-			}
-			if (audioCount === 0) {
-				return `${videoCount} ${videoCount === 1 ? "video" : "videos"} ready in ${dir}${failedSuffix}`;
-			}
-			return `${completed.length} media files ready in ${dir}${failedSuffix}`;
-		}
-
-		const parts: string[] = [];
-		if (videoCount > 0) parts.push(`${videoCount} ${videoCount === 1 ? "video" : "videos"}`);
-		if (audioCount > 0) parts.push(`${audioCount} audio`);
-		if (pdfCount > 0) parts.push(`${pdfCount} ${pdfCount === 1 ? "PDF" : "PDFs"}`);
-		if (transcriptCount > 0) {
-			parts.push(`${transcriptCount} ${transcriptCount === 1 ? "transcript" : "transcripts"}`);
-		}
-		return `${completed.length} files ready (${parts.join(", ")}) in ${dir}${failedSuffix}`;
+		return formatBatchCompleteSummary(
+			completed,
+			this.settingsState.current.outputFormat,
+			this.settingsState.resolvedOutputDir(),
+			failedCount,
+		);
 	}
 
 	private pumpQueue(): void {
@@ -1107,6 +1022,7 @@ export class QueueState {
 		void this.persist();
 
 		const snapshotSettings = { ...this.settingsState.current };
+		const gen = this.runGeneration;
 
 		try {
 			await startVideoDownload(
@@ -1116,6 +1032,9 @@ export class QueueState {
 				item.outputFormat ?? null,
 				snapshotSettings,
 			);
+			if (gen !== this.runGeneration) {
+				void cancelDownload(item.id).catch(() => {});
+			}
 		} catch (err) {
 			if (item.status === "extracting" || item.status === "downloading") {
 				this.handleFailure(item, String(err));
@@ -1126,6 +1045,7 @@ export class QueueState {
 	private handleEventById(ev: DownloadEvent): void {
 		const item = this.items.find((i) => i.id === ev.data.id);
 		if (!item) return;
+		if (isStoppedOrIdle(item) && STALE_WHILE_STOPPED_EVENTS.has(ev.event)) return;
 
 		switch (ev.event) {
 			case "extracting":
@@ -1236,6 +1156,10 @@ export class QueueState {
 			return;
 		}
 
+		if (isStoppedOrIdle(item)) {
+			this.finalizeBatchIfIdle();
+			return;
+		}
 		item.status = "stopped";
 		item.progress = 0;
 		item.detail = "";
@@ -1244,19 +1168,35 @@ export class QueueState {
 		this.finalizeBatchIfIdle();
 	}
 
+	private pauseRunState(excludeId?: number): void {
+		this.runGeneration += 1;
+		this.clearAllRetryTimers();
+		this.pendingAction.clear();
+		this.conflictQueue = [];
+		this.scheduledQueue = [];
+		this.batchIds = [];
+		for (const item of this.items) {
+			if (item.id === excludeId) continue;
+			if (item.status === "extracting" || item.status === "downloading") {
+				item.status = "stopped";
+				item.progress = 0;
+				item.detail = "";
+			} else if (item.status === "queued") {
+				item.status = "idle";
+				item.detail = "";
+			}
+		}
+	}
+
 	private handleAuthClosed(item: VideoItem, _error: string): void {
 		if (this.pendingAction.has(item.id)) {
 			this.handleStoppedEvent(item);
 			return;
 		}
 
-		this.dismissConflict(item.id);
 		// Closing the sign-in window is an explicit user pause: cancel remaining run instead of popping Chromium back up.
 		const hadActiveRun = this.queuedCount > 0 || this.activeCount > 1;
-		this.clearAllRetryTimers();
-		this.pendingAction.clear();
-		this.scheduledQueue = [];
-		this.batchIds = [];
+		this.pauseRunState(item.id);
 		void stopAllDownloads().catch(() => {});
 
 		item.progress = 0;
@@ -1267,18 +1207,7 @@ export class QueueState {
 			toast.info("Sign-in window closed — downloads paused");
 		}
 
-		for (const other of this.items) {
-			if (other.id === item.id) continue;
-			if (other.status === "extracting" || other.status === "downloading") {
-				other.status = "stopped";
-				other.progress = 0;
-				other.detail = "";
-			} else if (other.status === "queued") {
-				other.status = "idle";
-				other.detail = "";
-			}
-		}
-
+		this.syncWindowProgress();
 		void this.persist();
 	}
 
@@ -1325,6 +1254,9 @@ export class QueueState {
 		this.pendingAction.delete(item.id);
 		if (allowRetry && action === "restart") {
 			this.requeueForRestart(item);
+			return;
+		}
+		if (action !== "restart" && isStoppedOrIdle(item)) {
 			return;
 		}
 		if (allowRetry && isAccessDeniedError(error)) {
@@ -1521,25 +1453,13 @@ export class QueueState {
 	}
 
 	async stopAll(): Promise<void> {
-		this.clearAllRetryTimers();
-		this.pendingAction.clear();
-		this.scheduledQueue = [];
-		this.batchIds = [];
+		this.pauseRunState();
 		try {
 			await stopAllDownloads();
 		} catch (err) {
 			toast.error(`Stop failed: ${formatError(err)}`);
 		}
-		for (const item of this.items) {
-			if (item.status === "extracting" || item.status === "downloading") {
-				item.status = "stopped";
-				item.progress = 0;
-				item.detail = "";
-			} else if (item.status === "queued") {
-				item.status = "idle";
-				item.detail = "";
-			}
-		}
+		this.syncWindowProgress();
 		await this.persist();
 	}
 }

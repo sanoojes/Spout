@@ -173,8 +173,22 @@
 	let sentGFileInfo = false;
 	let sentPlayerReady = false;
 	let sentAccessDenied = false;
+	let sentThrottled = false;
 	let sentAttentionNeeded = false;
 	let accessDeniedFirstSeenAt = 0;
+
+	function readThrottled() {
+		const spCtxThrottled =
+			typeof window._spPageContextInfo?.serverRequestPath === 'string' &&
+			window._spPageContextInfo.serverRequestPath.toLowerCase().includes('throttle.htm');
+		const urlThrottled = location.pathname.toLowerCase().includes('throttle.htm');
+		if (!spCtxThrottled && !urlThrottled) {
+			return null;
+		}
+		const bodyText = document.body?.innerText?.trim() || '';
+		const message = bodyText.slice(0, 200) || 'SharePoint throttled request (throttle.htm).';
+		return { message };
+	}
 
 	function readAccessDenied() {
 		const reqCtxDenied =
@@ -263,7 +277,7 @@
 	}
 
 	function detectAttentionNeeded() {
-		if (sentGFileInfo || sentPlayerReady || sentAccessDenied) {
+		if (sentGFileInfo || sentPlayerReady || sentAccessDenied || sentThrottled) {
 			return null;
 		}
 		const challengeEl = document.querySelector(
@@ -297,6 +311,18 @@
 					driveAccessToken: info.driveAccessToken,
 					hasTranscripts: info.hasTranscripts,
 					expectedSize: info.expectedSize,
+				});
+			}
+		}
+
+		if (!sentThrottled && typeof window.__svNotify === 'function') {
+			const throttled = readThrottled();
+			if (throttled) {
+				sentThrottled = true;
+				send({
+					kind: 'throttled',
+					pageUrl: window.location.href,
+					message: throttled.message,
 				});
 			}
 		}
@@ -357,7 +383,7 @@
 
 	const timer = setInterval(() => {
 		scanPage();
-		if ((sentGFileInfo && sentPlayerReady) || sentAccessDenied) {
+		if ((sentGFileInfo && sentPlayerReady) || sentAccessDenied || sentThrottled) {
 			clearInterval(timer);
 		}
 	}, 150);

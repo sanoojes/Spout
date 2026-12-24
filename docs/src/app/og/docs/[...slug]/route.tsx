@@ -17,6 +17,7 @@ export async function GET(_req: Request, { params }: RouteContext<"/og/docs/[...
   });
 }
 
+// fallow-ignore-next-line unused-export -- Next.js App Router route handler convention
 export function generateStaticParams() {
   return source.getPages().map((page) => ({
     slug: getPageImageUrl(page).segments,

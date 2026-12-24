@@ -28,13 +28,14 @@ use crate::download::{
     resolve_temp_dir, task_temp_prefix,
 };
 use crate::error::AppError;
+use crate::sharepoint::g_file_info::is_throttle_url;
 use crate::state::{ActiveDownloadHandle, AppSettings, AppState, MaxQuality, OutputFormat};
 
 const CHROME_USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const FRAGMENT_MAX_ATTEMPTS: usize = 6;
 const RATE_LIMIT_MAX_ATTEMPTS: usize = 12;
 const RETRY_AFTER_MIN_MS: u64 = 2_000;
-const RETRY_AFTER_MAX_MS: u64 = 60_000;
+const RETRY_AFTER_MAX_MS: u64 = 180_000;
 const HARD_DRM_SCHEMES: [&str; 3] = [
     "edef8ba9-79d6-4ace-a3c8-27dcd51d21ed", // Widevine
     "9a04f079-9840-4286-ab92-e65be0885f95", // PlayReady
@@ -626,12 +627,26 @@ fn parse_retry_after(headers: &reqwest::header::HeaderMap) -> Option<Duration> {
     parse_retry_after_ms_with_now(headers, chrono::Utc::now().timestamp_millis())
 }
 
+fn is_throttle_status(status: StatusCode) -> bool {
+    matches!(
+        status,
+        StatusCode::TOO_MANY_REQUESTS | StatusCode::SERVICE_UNAVAILABLE
+    )
+}
+
 fn retry_delay_ms(attempt: usize, retry_after: Option<Duration>) -> Duration {
     if let Some(d) = retry_after {
         return d;
     }
     let ms = (300_u64.saturating_mul(1_u64 << attempt.saturating_sub(1))).min(8_000);
     Duration::from_millis(ms)
+}
+
+fn fallback_cooldown_jitter_ms() -> u64 {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.subsec_nanos());
+    u64::from(nanos % 750)
 }
 
 async fn fetch_manifest_with_retry(
@@ -660,6 +675,28 @@ async fn fetch_manifest_with_retry(
 
         match resp {
             Ok(resp) if resp.status().is_success() => {
+                if is_throttle_url(resp.url().as_str()) {
+                    let server_retry = parse_retry_after(resp.headers());
+                    drop(resp);
+                    drop(slot);
+                    rate_limit_attempts += 1;
+                    let total_attempts = rate_limit_attempts + other_attempts;
+                    if rate_limit_attempts >= RATE_LIMIT_MAX_ATTEMPTS {
+                        return Err(AppError::Process(format!(
+                            "SharePoint throttled request (throttle.htm) after {total_attempts} attempt(s)"
+                        )));
+                    }
+                    let decision = gate_ctx.gate.record_throttle_at(
+                        &host,
+                        Instant::now(),
+                        gate_ctx.auto_mode,
+                        true,
+                        server_retry,
+                        fallback_cooldown_jitter_ms(),
+                    );
+                    log_throttle_decision(&gate_ctx, &host, "throttle.htm", true, &decision);
+                    continue;
+                }
                 if let Some(ct) = resp
                     .headers()
                     .get(reqwest::header::CONTENT_TYPE)
@@ -681,7 +718,7 @@ async fn fetch_manifest_with_retry(
             }
             Ok(resp) => {
                 let status = resp.status();
-                let rate_limited = status == StatusCode::TOO_MANY_REQUESTS;
+                let rate_limited = is_throttle_status(status);
                 let server_retry = parse_retry_after(resp.headers());
                 drop(resp);
                 drop(slot);
@@ -712,6 +749,7 @@ async fn fetch_manifest_with_retry(
                     gate_ctx.auto_mode,
                     rate_limited,
                     server_retry,
+                    fallback_cooldown_jitter_ms(),
                 );
                 log_throttle_decision(
                     &gate_ctx,
@@ -744,6 +782,7 @@ async fn fetch_manifest_with_retry(
                     gate_ctx.auto_mode,
                     false,
                     None,
+                    0,
                 );
                 log_throttle_decision(&gate_ctx, &host, &err.to_string(), false, &decision);
                 let delay = retry_delay_ms(other_attempts, None);
@@ -920,6 +959,7 @@ impl DashHostGate {
         auto_mode: bool,
         rate_limited: bool,
         server_retry_after: Option<Duration>,
+        jitter_ms: u64,
     ) -> ThrottleDecision {
         let entry = self.entry(host);
         let mut st = entry.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -938,7 +978,7 @@ impl DashHostGate {
         let cooldown = if rate_limited {
             let idx = (st.throttle_streak.saturating_sub(1) as usize)
                 .min(Self::FALLBACK_COOLDOWN_MS.len() - 1);
-            let fallback = Duration::from_millis(Self::FALLBACK_COOLDOWN_MS[idx]);
+            let fallback = Duration::from_millis(Self::FALLBACK_COOLDOWN_MS[idx] + jitter_ms);
             let desired = server_retry_after.unwrap_or(fallback);
             let candidate = now + desired;
             let until = st
@@ -978,11 +1018,17 @@ impl DashHostGate {
     ) -> Option<(usize, usize)> {
         let entry = self.entry(host);
         let mut st = entry.state.lock().unwrap_or_else(|e| e.into_inner());
-        if st.cooldown_until.is_none_or(|until| now >= until) {
-            st.throttle_streak = 0;
+        if st.cooldown_until.is_some_and(|until| now >= until) {
             st.cooldown_until = None;
         }
-        if !auto_mode || was_throttled || st.auto_limit >= st.learned_ceiling {
+        // Only reset throttle_streak after sustained stability, not on the first request past cooldown.
+        if st
+            .last_backoff_at
+            .is_some_and(|prev| now.duration_since(prev) >= Self::RECOVERY_COOLDOWN * 4)
+        {
+            st.throttle_streak = 0;
+        }
+        if !auto_mode || was_throttled {
             return None;
         }
         if st
@@ -996,6 +1042,10 @@ impl DashHostGate {
             return None;
         }
         st.clean_streak = 0;
+        st.throttle_streak = 0;
+        if st.auto_limit >= st.learned_ceiling {
+            return None;
+        }
         let old = st.auto_limit;
         let next = (old + 2).min(st.learned_ceiling);
         st.auto_limit = next;
@@ -1072,6 +1122,29 @@ async fn fetch_bytes_with_retry(
 
         match resp {
             Ok(resp) if resp.status().is_success() => {
+                if is_throttle_url(resp.url().as_str()) {
+                    let server_retry = parse_retry_after(resp.headers());
+                    drop(resp);
+                    drop(slot);
+                    rate_limit_attempts += 1;
+                    let total_attempts = rate_limit_attempts + other_attempts;
+                    if rate_limit_attempts >= RATE_LIMIT_MAX_ATTEMPTS {
+                        return Err(AppError::Process(format!(
+                            "SharePoint throttled segment (throttle.htm) after {total_attempts} attempt(s)"
+                        )));
+                    }
+                    had_throttle = true;
+                    let decision = gate_ctx.gate.record_throttle_at(
+                        &host,
+                        Instant::now(),
+                        gate_ctx.auto_mode,
+                        true,
+                        server_retry,
+                        fallback_cooldown_jitter_ms(),
+                    );
+                    log_throttle_decision(&gate_ctx, &host, "throttle.htm", true, &decision);
+                    continue;
+                }
                 let bytes = tokio::select!(
                     _ = wait_for_cancel(&mut cancel_rx) => return Err(AppError::Aborted),
                     body = resp.bytes() => body,
@@ -1082,7 +1155,7 @@ async fn fetch_bytes_with_retry(
             }
             Ok(resp) => {
                 let status = resp.status();
-                let rate_limited = status == StatusCode::TOO_MANY_REQUESTS;
+                let rate_limited = is_throttle_status(status);
                 let server_retry = parse_retry_after(resp.headers());
                 drop(resp);
                 drop(slot);
@@ -1116,6 +1189,7 @@ async fn fetch_bytes_with_retry(
                     gate_ctx.auto_mode,
                     rate_limited,
                     server_retry,
+                    fallback_cooldown_jitter_ms(),
                 );
                 log_throttle_decision(
                     &gate_ctx,
@@ -1149,6 +1223,7 @@ async fn fetch_bytes_with_retry(
                     gate_ctx.auto_mode,
                     false,
                     None,
+                    0,
                 );
                 log_throttle_decision(&gate_ctx, &host, &err.to_string(), false, &decision);
                 let delay = retry_delay_ms(other_attempts, None);
@@ -1624,17 +1699,7 @@ async fn run_crate_fallback(
     Ok(())
 }
 
-async fn wait_for_cancel(rx: &mut tokio::sync::watch::Receiver<bool>) {
-    if *rx.borrow() {
-        return;
-    }
-    while rx.changed().await.is_ok() {
-        if *rx.borrow() {
-            return;
-        }
-    }
-    std::future::pending::<()>().await;
-}
+use crate::download::wait_for_cancel;
 
 pub async fn run_dash_download(
     state: &AppState,
@@ -1975,19 +2040,20 @@ mod tests {
         assert_eq!(gate.host_limit(host, 0), 16);
 
         let t0 = Instant::now();
-        let d1 = gate.record_throttle_at(host, t0, true, true, None);
+        let d1 = gate.record_throttle_at(host, t0, true, true, None, 0);
         assert!(!d1.debounced);
         assert_eq!(d1.scaled, Some((16, 8)));
         assert_eq!(d1.cooldown, Duration::from_secs(3));
         assert_eq!(gate.host_limit(host, 0), 8);
 
-        let d2 = gate.record_throttle_at(host, t0 + Duration::from_millis(200), true, true, None);
+        let d2 =
+            gate.record_throttle_at(host, t0 + Duration::from_millis(200), true, true, None, 0);
         assert!(d2.debounced);
         assert_eq!(d2.scaled, None);
         assert_eq!(gate.host_limit(host, 0), 8);
 
         let t1 = t0 + Duration::from_secs(4);
-        let d3 = gate.record_throttle_at(host, t1, true, true, None);
+        let d3 = gate.record_throttle_at(host, t1, true, true, None, 0);
         assert!(!d3.debounced);
         assert_eq!(d3.scaled, Some((8, 4)));
         assert_eq!(d3.cooldown, Duration::from_secs(6));
@@ -2006,10 +2072,29 @@ mod tests {
         );
 
         let t2 = after_cooldown + Duration::from_secs(5);
-        let d4 = gate.record_throttle_at(host, t2, true, true, None);
+        let d4 = gate.record_throttle_at(host, t2, true, true, None, 0);
         assert!(!d4.debounced);
         assert_eq!(d4.scaled, Some((6, 3)));
         assert_eq!(d4.cooldown, Duration::from_secs(3));
+    }
+
+    #[test]
+    fn throttle_streak_should_not_reset_on_first_success_after_cooldown() {
+        let gate = DashHostGate::default();
+        let host = "sticky.sharepoint.test";
+        let t0 = Instant::now();
+        let d1 = gate.record_throttle_at(host, t0, true, true, None, 0);
+        assert_eq!(d1.cooldown, Duration::from_secs(3));
+
+        // First success immediately after cooldown ends should not reset escalation.
+        let after_cooldown = t0 + Duration::from_secs(4);
+        assert_eq!(
+            gate.record_success_at(host, after_cooldown, true, false),
+            None
+        );
+
+        let d2 = gate.record_throttle_at(host, after_cooldown, true, true, None, 0);
+        assert_eq!(d2.cooldown, Duration::from_secs(6));
     }
 
     #[test]
@@ -2024,7 +2109,13 @@ mod tests {
         headers.insert(reqwest::header::RETRY_AFTER, "120".parse().unwrap());
         assert_eq!(
             parse_retry_after_ms_with_now(&headers, 0),
-            Some(Duration::from_secs(60))
+            Some(Duration::from_secs(120))
+        );
+
+        headers.insert(reqwest::header::RETRY_AFTER, "300".parse().unwrap());
+        assert_eq!(
+            parse_retry_after_ms_with_now(&headers, 0),
+            Some(Duration::from_secs(180))
         );
 
         headers.insert("x-ms-retry-after-ms", "4500".parse().unwrap());
@@ -2059,6 +2150,7 @@ mod tests {
             true,
             true,
             Some(Duration::from_secs(2)),
+            0,
         );
         // Set small cooldown on entry directly for fast test verification.
         {
