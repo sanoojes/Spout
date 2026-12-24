@@ -132,6 +132,7 @@
 			void item.id;
 			void item.status;
 			void item.progress;
+			void item.detail;
 			void item.title;
 			void item.customTitle;
 			void item.outputFormat;

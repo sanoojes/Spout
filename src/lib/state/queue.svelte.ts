@@ -28,9 +28,11 @@ import {
 } from "$lib/formats";
 import {
 	formatBatchCompleteSummary,
+	formatCountdownSeconds,
 	isAccessDeniedError,
 	isRateLimitError,
 	isRetriableFailure,
+	parseRetryCountdown,
 	retryBackoffMs,
 } from "$lib/state/queue-helpers";
 import {
@@ -80,6 +82,8 @@ export class QueueState {
 	private retryCount = $state(0);
 	private pendingAction = new Map<number, PendingTaskAction>();
 	private retryTimers = new Map<number, ReturnType<typeof setTimeout>>();
+	private countdowns = new Map<number, { endsAt: number; format: (secs: number) => string }>();
+	private countdownInterval: ReturnType<typeof setInterval> | null = null;
 	private knownAccessDenied = new SvelteMap<string, PersistedAccessDeniedEntry>();
 	private pendingStartTargetIds: number[] | null = null;
 	private sessionAuthVerified = false;
@@ -359,7 +363,48 @@ export class QueueState {
 		this.pendingStartTargetIds = null;
 	}
 
+	private setCountdown(id: number, remainingSecs: number, format: (secs: number) => string): void {
+		this.countdowns.set(id, { endsAt: Date.now() + Math.max(0, remainingSecs) * 1000, format });
+		if (this.countdownInterval !== null) return;
+		this.countdownInterval = setInterval(() => {
+			const now = Date.now();
+			for (const [itemId, entry] of this.countdowns) {
+				const item = this.items.find((i) => i.id === itemId);
+				if (!item || (item.status !== "downloading" && item.status !== "queued")) {
+					this.countdowns.delete(itemId);
+					continue;
+				}
+				const secs = Math.max(0, Math.ceil((entry.endsAt - now) / 1000));
+				item.detail = entry.format(secs);
+				if (secs <= 0) {
+					this.countdowns.delete(itemId);
+				}
+			}
+			if (this.countdowns.size === 0 && this.countdownInterval !== null) {
+				clearInterval(this.countdownInterval);
+				this.countdownInterval = null;
+			}
+		}, 1000);
+	}
+
+	private clearCountdown(id: number): void {
+		this.countdowns.delete(id);
+		if (this.countdowns.size === 0 && this.countdownInterval !== null) {
+			clearInterval(this.countdownInterval);
+			this.countdownInterval = null;
+		}
+	}
+
+	private clearAllCountdowns(): void {
+		this.countdowns.clear();
+		if (this.countdownInterval !== null) {
+			clearInterval(this.countdownInterval);
+			this.countdownInterval = null;
+		}
+	}
+
 	private clearRetryTimer(id: number): void {
+		this.clearCountdown(id);
 		const timer = this.retryTimers.get(id);
 		if (timer !== undefined) {
 			clearTimeout(timer);
@@ -369,6 +414,7 @@ export class QueueState {
 	}
 
 	private clearAllRetryTimers(): void {
+		this.clearAllCountdowns();
 		for (const timer of this.retryTimers.values()) {
 			clearTimeout(timer);
 		}
@@ -1060,6 +1106,7 @@ export class QueueState {
 				break;
 			}
 			case "started": {
+				this.clearCountdown(item.id);
 				this.knownAccessDenied.delete(item.url);
 				item.accessDenied = false;
 				item.skipOnStartAll = false;
@@ -1078,13 +1125,22 @@ export class QueueState {
 				}
 				break;
 			}
-			case "progress":
+			case "progress": {
 				item.status = "downloading";
 				item.progress = ev.data.percent;
-				item.detail = ev.data.detail;
+				const parsedCountdown = parseRetryCountdown(ev.data.detail);
+				if (parsedCountdown) {
+					item.detail = parsedCountdown.format(parsedCountdown.remainingSecs);
+					this.setCountdown(item.id, parsedCountdown.remainingSecs, parsedCountdown.format);
+				} else {
+					this.clearCountdown(item.id);
+					item.detail = ev.data.detail;
+				}
 				this.syncWindowProgress();
 				break;
+			}
 			case "completed": {
+				this.clearCountdown(item.id);
 				const action = this.pendingAction.get(item.id);
 				this.pendingAction.delete(item.id);
 				if (action === "restart") {
@@ -1218,14 +1274,26 @@ export class QueueState {
 		this.clearRetryTimer(item.id);
 		item.retries += 1;
 		const delayMs = retryBackoffMs(item.retries, error);
-		const delaySecs = Math.round(delayMs / 1000);
+		const delaySecs = Math.max(1, Math.ceil(delayMs / 1000));
+		const rateLimited = isRateLimitError(error);
+		const format = (secs: number) => {
+			if (secs <= 0) {
+				return rateLimited
+					? "Rate-limited; retrying now…"
+					: `Retry ${item.retries}/${maxRetries} now…`;
+			}
+			const span = formatCountdownSeconds(secs);
+			return rateLimited
+				? `Rate-limited; retry ${item.retries}/${maxRetries} in ${span}`
+				: `Retry ${item.retries}/${maxRetries} in ${span}`;
+		};
 		item.status = "queued";
 		item.progress = 0;
-		item.detail = isRateLimitError(error)
-			? `Rate-limited; retry ${item.retries}/${maxRetries} in ${delaySecs}s`
-			: `Retry ${item.retries}/${maxRetries} in ${delaySecs}s`;
+		item.detail = format(delaySecs);
+		this.setCountdown(item.id, delaySecs, format);
 		void this.persist();
 		const timer = setTimeout(() => {
+			this.clearCountdown(item.id);
 			this.retryTimers.delete(item.id);
 			this.retryCount = this.retryTimers.size;
 			const current = this.items.find((i) => i.id === item.id);

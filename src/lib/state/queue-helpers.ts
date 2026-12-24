@@ -69,6 +69,37 @@ export function isRateLimitedDetail(detail: string): boolean {
 	);
 }
 
+export function formatCountdownSeconds(totalSecs: number): string {
+	const secs = Math.max(0, Math.ceil(totalSecs));
+	if (secs < 60) return `${secs}s`;
+	const mins = Math.floor(secs / 60);
+	const rem = secs % 60;
+	return rem === 0 ? `${mins}m` : `${mins}m ${rem}s`;
+}
+
+const RETRY_IN_SECONDS_RE = /(retrying|retry\s+\d+\/\d+)\s+in\s+(\d+)s/i;
+
+export function parseRetryCountdown(
+	detail: string,
+): { remainingSecs: number; format: (secs: number) => string } | null {
+	const match = RETRY_IN_SECONDS_RE.exec(detail);
+	if (!match) return null;
+	const remainingSecs = Number(match[2]);
+	if (!Number.isFinite(remainingSecs) || remainingSecs <= 0) return null;
+	const full = match[0];
+	const prefix = match[1];
+	const start = match.index;
+	const before = detail.slice(0, start);
+	const after = detail.slice(start + full.length);
+	return {
+		remainingSecs,
+		format: (secs: number) =>
+			secs <= 0
+				? `${before}${prefix} now…${after}`
+				: `${before}${prefix} in ${formatCountdownSeconds(secs)}${after}`,
+	};
+}
+
 export function retryBackoffMs(attempt: number, error = ""): number {
 	const table = isRateLimitError(error) ? [15000, 30000, 60000, 120000] : [2000, 4000, 8000, 12000];
 	return table[Math.min(table.length - 1, Math.max(0, attempt - 1))];
