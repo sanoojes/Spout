@@ -13,7 +13,47 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify updater signing config and version alignment
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "Missing TAURI_SIGNING_PRIVATE_KEY repository secret." >&2
+            exit 1
+          fi
+          if grep -q "REPLACE_WITH_TAURI_SIGNING_PUBLIC_KEY" src-tauri/tauri.conf.json; then
+            echo "Replace REPLACE_WITH_TAURI_SIGNING_PUBLIC_KEY in src-tauri/tauri.conf.json with your real public key." >&2
+            exit 1
+          fi
+          tauri_ver=$(python3 -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["version"])')
+          pkg_ver=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          cargo_ver=$(python3 -c 'import re; m = re.search(r"^version\s*=\s*\"([^\"]+)\"", open("src-tauri/Cargo.toml").read(), re.M); print(m.group(1) if m else "")')
+          if [ "$tauri_ver" != "$pkg_ver" ] || [ "$tauri_ver" != "$cargo_ver" ]; then
+            echo "Version mismatch: tauri.conf.json=$tauri_ver package.json=$pkg_ver Cargo.toml=$cargo_ver" >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag_ver="${GITHUB_REF#refs/tags/v}"
+            if [ "$tag_ver" != "$tauri_ver" ]; then
+              echo "Tag v$tag_ver does not match app version $tauri_ver" >&2
+              exit 1
+            fi
+          fi
+          echo "Release config verified for v$tauri_ver"
+
   publish-tauri:
+    needs: validate
     permissions:
       contents: write
     strategy:
