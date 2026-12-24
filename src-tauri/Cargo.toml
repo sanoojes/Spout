@@ -1,6 +1,6 @@
 [package]
 name = "spout"
-version = "1.0.0"
+version = "1.1.0"
 description = "SharePoint and Microsoft Stream offline video downloader"
 authors = ["sanoojes"]
 license = "GPL-3.0"

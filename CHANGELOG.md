@@ -1,5 +1,32 @@
 # Spout
 
+## 1.1.0 - 2026-12-25
+
+Reliability, throttling, and onboarding improvements across downloads, settings, and queue UX.
+
+### Added
+
+- Rate-limit status syncing from Native DASH downloads directly to the queue UI (`Rate-limited` status label, amber dot, retry countdown, and connection count)
+- Adaptive AIMD ceiling probing in `DashHostGate` so downloads recover back toward full speed after temporary SharePoint throttling
+- `Throttle.htm` detection across browser extraction, HTTP redirects, and manifest/segment downloads
+- Resolved executable paths shown as placeholders in Engine settings (instead of generic `System PATH`), plus clean FFmpeg version parsing
+- Live `Re-check` button in Engine settings and one-click `Use Native` switch when `yt-dlp` is missing and `FFmpeg` is available
+- Frontend unit tests (`bun test`) for queue helpers and settings normalization
+
+### Improved
+
+- Gate initial parallel queue startup to 1 item until the first download verifies SharePoint sign-in, preventing multiple login tabs
+- Downloader-aware dependency checks: `Native` and `FFmpeg` no longer warn about missing `yt-dlp`; `Auto` skips missing `yt-dlp` (and missing `FFmpeg` when direct fallback is available)
+- Consolidated `wait_for_cancel` checks and hardened stop/unqueue handling with a joined split button in `HeaderBar`
+- Modularized `SettingsDialog` and refined save/apply flow: disabled Save when unchanged, trimmed equality checks, and prompt only for active-download-affecting changes
+- Fixed `Alert.Action` grid layout to prevent wide buttons from overlapping alert text
+
+### Fixed
+
+- HTTP `503` and `throttle.htm` now trigger shared host cooldown, jitter, sticky backoff streak, and `Retry-After` honoring up to 180s
+- Stop `Auto` fallback from hammering SharePoint with `yt-dlp`/`FFmpeg` on `429`/`503`/`throttle.htm`
+- Prevent late `stopped` events from overwriting `idle` queue items
+
 ## 1.0.0 - 2026-12-17
 
 Initial desktop release for Linux and Windows (macOS from source).
