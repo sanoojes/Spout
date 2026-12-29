@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, LazyLock, Mutex};
 use std::time::Duration;
 
 use regex::Regex;
@@ -21,6 +21,83 @@ use crate::state::{ActiveDownloadHandle, AppSettings, AppState, OutputFormat, Su
 
 static YTDLP_PCT_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\s(\d+(?:\.\d+)?)%\s.*").expect("static regex is valid"));
+
+fn detect_ytdlp_throttle_reason(line: &str) -> Option<&'static str> {
+    let lower = line.to_ascii_lowercase();
+    if lower.contains("http error 429") || lower.contains("429: too many requests") {
+        Some("HTTP 429")
+    } else if lower.contains("http error 503") || lower.contains("503: service unavailable") {
+        Some("HTTP 503")
+    } else if lower.contains("throttle.htm") {
+        Some("throttle.htm")
+    } else {
+        None
+    }
+}
+
+fn parse_ytdlp_sleep_secs(line: &str) -> Option<u64> {
+    let trimmed = line.trim();
+    let without_tag = trimmed
+        .strip_prefix('[')
+        .and_then(|s| s.split_once(']'))
+        .map(|(_, rest)| rest.trim_start())
+        .unwrap_or(trimmed);
+    let rest = without_tag.strip_prefix("Sleeping ")?;
+    let num = rest.split_whitespace().next()?;
+    let secs = num.parse::<f64>().ok()?;
+    if !secs.is_finite() || secs <= 0.0 {
+        return None;
+    }
+    Some((secs.ceil() as u64).min(3600))
+}
+
+#[derive(Default)]
+struct ThrottleUiState {
+    pending_reason: Option<&'static str>,
+    ui_until: Option<Instant>,
+    last_ui_pct: u8,
+}
+
+fn handle_ytdlp_throttle_line(
+    throttle: &Mutex<ThrottleUiState>,
+    logger: &crate::logging::AppLogger,
+    app: &AppHandle,
+    tasks: &Mutex<std::collections::HashMap<u64, crate::state::ActiveTaskSnapshot>>,
+    rt: &Mutex<std::collections::HashMap<u64, crate::state::RuntimeTaskSnapshot>>,
+    task_id: u64,
+    line: &str,
+) -> bool {
+    if let Some(reason) = detect_ytdlp_throttle_reason(line) {
+        logger.warn(format!("[yt-dlp:{task_id}] {line}"));
+        if let Ok(mut st) = throttle.lock() {
+            st.pending_reason = Some(reason);
+        }
+        return true;
+    }
+    if let Some(secs) = parse_ytdlp_sleep_secs(line) {
+        let emitted = throttle.lock().ok().and_then(|mut st| {
+            let reason = st.pending_reason.take()?;
+            st.ui_until = Some(Instant::now() + Duration::from_secs(secs));
+            Some((reason, st.last_ui_pct))
+        });
+        if let Some((reason, pct)) = emitted {
+            let detail = format!("{reason} — retrying in {secs}s");
+            AppState::update_task_progress(tasks, task_id, pct, &detail);
+            emit_download_event(
+                app,
+                rt,
+                DownloadEvent::Progress {
+                    id: task_id,
+                    percent: pct,
+                    detail,
+                },
+            );
+        }
+        logger.info(format!("[yt-dlp:{task_id}] {line}"));
+        return true;
+    }
+    false
+}
 
 pub fn parse_ytdlp_progress_line(line: &str) -> Option<(u8, String)> {
     if !line.contains("[download]") {
@@ -586,9 +663,15 @@ pub async fn run_ytdlp_download(
     let logger_out = state.logger.clone();
     let logger_err = state.logger.clone();
     let aborted_out = Arc::clone(&aborted);
+    let aborted_err = Arc::clone(&aborted);
     let app_out = app.clone();
+    let app_err = app.clone();
     let tasks_out = Arc::clone(&state.active_tasks);
+    let tasks_err = Arc::clone(&state.active_tasks);
     let rt_out = Arc::clone(&state.runtime_tasks);
+    let rt_err = Arc::clone(&state.runtime_tasks);
+    let throttle_out = Arc::new(Mutex::new(ThrottleUiState::default()));
+    let throttle_err = Arc::clone(&throttle_out);
 
     let needs_transcode = format.needs_transcode();
 
@@ -608,17 +691,45 @@ pub async fn run_ytdlp_download(
                     continue;
                 }
 
+                if handle_ytdlp_throttle_line(
+                    &throttle_out,
+                    &logger_out,
+                    &app_out,
+                    &tasks_out,
+                    &rt_out,
+                    task_id,
+                    &line,
+                ) {
+                    continue;
+                }
+
                 if let Some(snap) = tracker.process_line(&line) {
                     let is_template_line =
                         line.starts_with("[sv-dl] ") || line.starts_with("[sv-pp] ");
                     let now = Instant::now();
-                    let should_emit_ui = snap.percent >= 97
-                        || last_ui_pct != Some(snap.percent)
-                        || last_ui_detail != snap.ui_detail
-                        || now.duration_since(last_ui_emit) >= Duration::from_millis(200);
+                    let in_throttle_sleep = throttle_out
+                        .lock()
+                        .ok()
+                        .map(|mut st| {
+                            if st.ui_until.is_some_and(|until| until > now) {
+                                true
+                            } else {
+                                st.ui_until = None;
+                                false
+                            }
+                        })
+                        .unwrap_or(false);
+                    let should_emit_ui = !in_throttle_sleep
+                        && (snap.percent >= 97
+                            || last_ui_pct != Some(snap.percent)
+                            || last_ui_detail != snap.ui_detail
+                            || now.duration_since(last_ui_emit) >= Duration::from_millis(200));
                     if should_emit_ui {
                         last_ui_emit = now;
                         last_ui_pct = Some(snap.percent);
+                        if let Ok(mut st) = throttle_out.lock() {
+                            st.last_ui_pct = snap.percent;
+                        }
                         last_ui_detail.clone_from(&snap.ui_detail);
                         AppState::update_task_progress(
                             &tasks_out,
@@ -662,12 +773,42 @@ pub async fn run_ytdlp_download(
             let mut buf = Vec::with_capacity(512);
             while let Ok(Some(line)) = next_cr_or_lf_line(&mut reader, &mut buf).await {
                 if let Some(rest) = line.strip_prefix("ERROR:") {
-                    logger_err.error(format!("[yt-dlp:{task_id}] {line}"));
                     let trimmed = rest.trim();
                     if !trimmed.is_empty() {
                         last_error = Some(trimmed.to_string());
                     }
+                    if !aborted_err.load(Ordering::SeqCst)
+                        && handle_ytdlp_throttle_line(
+                            &throttle_err,
+                            &logger_err,
+                            &app_err,
+                            &tasks_err,
+                            &rt_err,
+                            task_id,
+                            &line,
+                        )
+                    {
+                        continue;
+                    }
+                    logger_err.error(format!("[yt-dlp:{task_id}] {line}"));
                 } else {
+                    if !aborted_err.load(Ordering::SeqCst)
+                        && handle_ytdlp_throttle_line(
+                            &throttle_err,
+                            &logger_err,
+                            &app_err,
+                            &tasks_err,
+                            &rt_err,
+                            task_id,
+                            &line,
+                        )
+                    {
+                        let trimmed = line.trim();
+                        if !trimmed.is_empty() {
+                            last_line = Some(trimmed.to_string());
+                        }
+                        continue;
+                    }
                     logger_err.warn(format!("[yt-dlp:{task_id}] {line}"));
                     let trimmed = line.trim();
                     if !trimmed.is_empty() {
@@ -1041,5 +1182,37 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(super::effective_ytdlp_n(&auto_parallel), 12);
+    }
+
+    #[test]
+    fn throttle_helpers_should_detect_reasons_and_sleep_lines() {
+        assert_eq!(
+            super::detect_ytdlp_throttle_reason("WARNING: HTTP Error 429: Too Many Requests"),
+            Some("HTTP 429")
+        );
+        assert_eq!(
+            super::detect_ytdlp_throttle_reason("Got error: HTTP Error 503: Service Unavailable"),
+            Some("HTTP 503")
+        );
+        assert_eq!(
+            super::detect_ytdlp_throttle_reason("Redirected to throttle.htm"),
+            Some("throttle.htm")
+        );
+        assert_eq!(
+            super::detect_ytdlp_throttle_reason("Downloading fragment 4"),
+            None
+        );
+
+        assert_eq!(
+            super::parse_ytdlp_sleep_secs("Sleeping 2.50 seconds ..."),
+            Some(3)
+        );
+        assert_eq!(
+            super::parse_ytdlp_sleep_secs("[download] Sleeping 5.00 seconds ..."),
+            Some(5)
+        );
+        assert_eq!(super::parse_ytdlp_sleep_secs("Sleeping 0 seconds"), None);
+        assert_eq!(super::parse_ytdlp_sleep_secs("Sleeping NaN seconds"), None);
+        assert_eq!(super::parse_ytdlp_sleep_secs("Sleeping inf seconds"), None);
     }
 }

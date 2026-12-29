@@ -30,10 +30,10 @@ import {
 	formatBatchCompleteSummary,
 	formatCountdownSeconds,
 	isAccessDeniedError,
-	isRateLimitError,
 	isRetriableFailure,
 	parseRetryCountdown,
 	retryBackoffMs,
+	throttleReasonLabel,
 } from "$lib/state/queue-helpers";
 import {
 	isValidSharePointUrl,
@@ -375,7 +375,10 @@ export class QueueState {
 					continue;
 				}
 				const secs = Math.max(0, Math.ceil((entry.endsAt - now) / 1000));
-				item.detail = entry.format(secs);
+				const nextDetail = entry.format(secs);
+				if (item.detail !== nextDetail) {
+					item.detail = nextDetail;
+				}
 				if (secs <= 0) {
 					this.countdowns.delete(itemId);
 				}
@@ -384,7 +387,7 @@ export class QueueState {
 				clearInterval(this.countdownInterval);
 				this.countdownInterval = null;
 			}
-		}, 1000);
+		}, 250);
 	}
 
 	private clearCountdown(id: number): void {
@@ -810,6 +813,7 @@ export class QueueState {
 	resetAll(): void {
 		this.sessionAuthVerified = false;
 		this.clearAllRetryTimers();
+		this.clearAllCountdowns();
 		this.pendingAction.clear();
 		this.scheduledQueue = [];
 		this.batchIds = [];
@@ -1205,6 +1209,7 @@ export class QueueState {
 	}
 
 	private handleStoppedEvent(item: VideoItem): void {
+		this.clearCountdown(item.id);
 		const action = this.pendingAction.get(item.id);
 		this.pendingAction.delete(item.id);
 		this.dismissConflict(item.id);
@@ -1275,18 +1280,12 @@ export class QueueState {
 		item.retries += 1;
 		const delayMs = retryBackoffMs(item.retries, error);
 		const delaySecs = Math.max(1, Math.ceil(delayMs / 1000));
-		const rateLimited = isRateLimitError(error);
-		const format = (secs: number) => {
-			if (secs <= 0) {
-				return rateLimited
-					? "Rate-limited; retrying now…"
-					: `Retry ${item.retries}/${maxRetries} now…`;
-			}
-			const span = formatCountdownSeconds(secs);
-			return rateLimited
-				? `Rate-limited; retry ${item.retries}/${maxRetries} in ${span}`
-				: `Retry ${item.retries}/${maxRetries} in ${span}`;
-		};
+		const throttleReason = throttleReasonLabel(error);
+		const prefix = throttleReason
+			? `${throttleReason} — retry ${item.retries}/${maxRetries}`
+			: `Retry ${item.retries}/${maxRetries}`;
+		const format = (secs: number) =>
+			secs <= 0 ? `${prefix} now…` : `${prefix} in ${formatCountdownSeconds(secs)}`;
 		item.status = "queued";
 		item.progress = 0;
 		item.detail = format(delaySecs);
@@ -1298,7 +1297,10 @@ export class QueueState {
 			this.retryCount = this.retryTimers.size;
 			const current = this.items.find((i) => i.id === item.id);
 			if (current && current.status === "queued") {
-				this.pushScheduled([item.id], false);
+				current.detail = throttleReason
+					? `${throttleReason} — queued to retry ${current.retries}/${maxRetries}`
+					: `Waiting to retry ${current.retries}/${maxRetries}`;
+				this.pushScheduled([item.id], true);
 				this.pumpQueue();
 			} else {
 				this.finalizeBatchIfIdle();
@@ -1321,6 +1323,7 @@ export class QueueState {
 	}
 
 	private handleFailure(item: VideoItem, error: string, allowRetry = true): void {
+		this.clearCountdown(item.id);
 		const action = this.pendingAction.get(item.id);
 		this.pendingAction.delete(item.id);
 		if (allowRetry && action === "restart") {

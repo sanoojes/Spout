@@ -117,6 +117,12 @@ pub async fn run_http_file_download(
         }
     };
 
+    if crate::sharepoint::g_file_info::is_throttle_url(resp.url().as_str()) {
+        return Err(AppError::Process(
+            "SharePoint throttled request (throttle.htm). Try again shortly.".to_string(),
+        ));
+    }
+
     if !resp.status().is_success() {
         return Err(AppError::Process(format!(
             "HTTP {} while downloading file",

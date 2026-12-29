@@ -876,21 +876,30 @@ impl DashHostGate {
     }
 
     fn host_limit(&self, host: &str, configured_n: u8) -> usize {
-        if configured_n > 0 {
-            return usize::from(configured_n.clamp(1, 16));
-        }
         let entry = self.entry(host);
-        entry
+        let auto_limit = entry
             .state
             .lock()
             .map(|s| s.auto_limit)
-            .unwrap_or(Self::AUTO_MIN)
+            .unwrap_or(Self::AUTO_MIN);
+        if configured_n > 0 {
+            return auto_limit.min(usize::from(configured_n.clamp(1, 16)));
+        }
+        auto_limit
+    }
+
+    fn remaining_cooldown(&self, host: &str, now: Instant) -> Option<Duration> {
+        let entry = self.entry(host);
+        let st = entry.state.lock().unwrap_or_else(|e| e.into_inner());
+        st.cooldown_until
+            .filter(|&until| until > now)
+            .map(|until| until.saturating_duration_since(now))
     }
 
     async fn acquire(
         &self,
         host: &str,
-        auto_mode: bool,
+        _auto_mode: bool,
         cancel_rx: &mut tokio::sync::watch::Receiver<bool>,
     ) -> Result<HostSlotGuard, AppError> {
         let entry = self.entry(host);
@@ -922,7 +931,8 @@ impl DashHostGate {
                     None
                 }
                 .or_else(|| {
-                    if auto_mode && st.in_flight >= st.auto_limit {
+                    // Always enforce shared per-host limit across parallel downloads (even for fixed N).
+                    if st.in_flight >= st.auto_limit {
                         Some(WaitFor::Slot)
                     } else {
                         st.in_flight += 1;
@@ -992,7 +1002,7 @@ impl DashHostGate {
             Duration::ZERO
         };
 
-        let scaled = if auto_mode && !debounced {
+        let scaled = if (auto_mode || rate_limited) && !debounced {
             let old = st.auto_limit;
             let next = (old / 2).max(Self::AUTO_MIN);
             if rate_limited {
@@ -1030,9 +1040,10 @@ impl DashHostGate {
         {
             st.throttle_streak = 0;
         }
-        if !auto_mode || was_throttled || st.auto_limit >= Self::AUTO_START {
+        if was_throttled || st.auto_limit >= Self::AUTO_START {
             return None;
         }
+        let _ = auto_mode;
         let probing = st.auto_limit >= st.learned_ceiling;
         let required_cooldown = if probing {
             Self::PROBE_COOLDOWN
@@ -1089,11 +1100,11 @@ struct FetchGateCtx<'a> {
 fn format_throttle_ui_detail(reason: &str, decision: &ThrottleDecision) -> String {
     let wait_secs = decision.cooldown.as_secs_f64().ceil().max(1.0) as u64;
     let label = if reason.starts_with("503") {
-        "Server busy (503)"
+        "HTTP 503"
     } else if reason.starts_with("429") {
-        "Rate-limited (429)"
+        "HTTP 429"
     } else {
-        "Rate-limited (throttle.htm)"
+        "throttle.htm"
     };
     let conn_note = decision
         .scaled
@@ -1117,8 +1128,16 @@ fn log_throttle_decision(
         .map(|(old, next)| format!(" and scaling {host} connections {old} -> {next}"))
         .unwrap_or_default();
     if rate_limited {
+        let detail = format_throttle_ui_detail(reason, decision);
+        let reason_label = if reason.starts_with("429") {
+            "HTTP 429"
+        } else if reason.starts_with("503") {
+            "HTTP 503"
+        } else {
+            reason
+        };
         ctx.logger.warn(format!(
-            "[dash:{}] HTTP {reason} on {host}; pausing {:.1}s{scale_note}",
+            "[dash:{}] {reason_label} on {host}; pausing {:.1}s{scale_note}",
             ctx.task_id,
             decision.cooldown.as_secs_f64()
         ));
@@ -1128,7 +1147,6 @@ fn log_throttle_decision(
             .ok()
             .and_then(|map| map.get(&ctx.task_id).map(|t| t.progress))
             .unwrap_or(0);
-        let detail = format_throttle_ui_detail(reason, decision);
         AppState::update_task_progress(ctx.active_tasks, ctx.task_id, percent, &detail);
         emit_download_event(
             ctx.app,
@@ -1546,8 +1564,12 @@ async fn download_parallel_tracks(
         );
 
         let now = Instant::now();
-        if last_ui_pct != Some(pct)
-            || now.duration_since(last_ui_emit) >= Duration::from_millis(200)
+        // Do not overwrite the active rate-limit UI countdown with in-flight segment completions.
+        let in_cooldown = gate.remaining_cooldown(&host, now).is_some()
+            || gate.remaining_cooldown(&primary_host, now).is_some();
+        if !in_cooldown
+            && (last_ui_pct != Some(pct)
+                || now.duration_since(last_ui_emit) >= Duration::from_millis(200))
         {
             last_ui_emit = now;
             last_ui_pct = Some(pct);
@@ -2152,6 +2174,19 @@ mod tests {
     }
 
     #[test]
+    fn fixed_mode_should_still_back_off_on_rate_limits() {
+        let gate = DashHostGate::default();
+        let host = "fixed.sharepoint.test";
+        let t0 = Instant::now();
+
+        assert_eq!(gate.host_limit(host, 16), 16);
+        let d1 = gate.record_throttle_at(host, t0, false, true, None, 0);
+        assert_eq!(d1.scaled, Some((16, 8)));
+        assert_eq!(gate.host_limit(host, 16), 8);
+        assert_eq!(gate.host_limit(host, 4), 4);
+    }
+
+    #[test]
     fn dash_host_gate_should_probe_above_learned_ceiling_after_sustained_stability() {
         let gate = DashHostGate::default();
         let host = "recover.sharepoint.test";
@@ -2217,7 +2252,7 @@ mod tests {
         };
         assert_eq!(
             super::format_throttle_ui_detail("429 Too Many Requests", &d),
-            "Rate-limited (429) — retrying in 15s · 8 conns"
+            "HTTP 429 — retrying in 15s · 8 conns"
         );
         let d2 = ThrottleDecision {
             cooldown: Duration::from_secs(6),
@@ -2226,11 +2261,11 @@ mod tests {
         };
         assert_eq!(
             super::format_throttle_ui_detail("503 Service Unavailable", &d2),
-            "Server busy (503) — retrying in 6s"
+            "HTTP 503 — retrying in 6s"
         );
         assert_eq!(
             super::format_throttle_ui_detail("throttle.htm", &d2),
-            "Rate-limited (throttle.htm) — retrying in 6s"
+            "throttle.htm — retrying in 6s"
         );
     }
 

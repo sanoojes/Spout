@@ -61,11 +61,36 @@ export function isRateLimitError(error: string): boolean {
 export function isRateLimitedDetail(detail: string): boolean {
 	const lower = detail.toLowerCase();
 	return (
+		lower.includes("http 429") ||
+		lower.includes("http 503") ||
+		lower.includes("throttle.htm") ||
 		lower.includes("rate-limit") ||
 		lower.includes("rate limit") ||
 		lower.includes("server busy") ||
-		lower.includes("throttle.htm") ||
 		lower.includes("throttled")
+	);
+}
+
+const THROTTLE_REASON_RULES: ReadonlyArray<{ label: string; patterns: readonly string[] }> = [
+	{
+		label: "HTTP 429",
+		patterns: ["http 429", "http error 429", "429:", "too many requests"],
+	},
+	{
+		label: "HTTP 503",
+		patterns: ["http 503", "http error 503", "503:", "server too busy"],
+	},
+	{
+		label: "throttle.htm",
+		patterns: ["throttle.htm", "sharepoint throttled"],
+	},
+];
+
+export function throttleReasonLabel(error: string): string | null {
+	const lower = error.toLowerCase();
+	return (
+		THROTTLE_REASON_RULES.find((rule) => rule.patterns.some((pattern) => lower.includes(pattern)))
+			?.label ?? null
 	);
 }
 

@@ -182,11 +182,12 @@
 			typeof window._spPageContextInfo?.serverRequestPath === 'string' &&
 			window._spPageContextInfo.serverRequestPath.toLowerCase().includes('throttle.htm');
 		const urlThrottled = location.pathname.toLowerCase().includes('throttle.htm');
-		if (!spCtxThrottled && !urlThrottled) {
+		const domThrottled = Boolean(document.querySelector('script[src*="throttleerror.js"]'));
+		if (!spCtxThrottled && !urlThrottled && !domThrottled) {
 			return null;
 		}
-		const bodyText = document.body?.innerText?.trim() || '';
-		const message = bodyText.slice(0, 200) || 'SharePoint throttled request (throttle.htm).';
+		const errorText = document.querySelector('#errortext')?.textContent?.trim() || '';
+		const message = errorText || 'SharePoint throttled request (throttle.htm).';
 		return { message };
 	}
 
