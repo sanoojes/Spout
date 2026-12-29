@@ -13,12 +13,15 @@ Throttle reporting, countdown accuracy, and docs SEO fixes.
 - Detect DOM-based SharePoint throttling via `throttleerror.js` and read `#errortext` instead of full body text
 - Tightened `throttleReasonLabel` matching to avoid false positives on filenames or URLs containing `429`/`503`
 - Avoid logging `"HTTP throttle.htm"` in Native DASH throttle warnings
+- Pass desktop, display, GPU, and WebKit environment variables through Turborepo `spout#dev` (`passThroughEnv`) to fix WebKitGTK GBM buffer errors under `turbo dev`
 
 ### Improved
 
+- Show immediate `Stopping…` feedback (and clear active countdowns) when stopping downloads, and use a distinct `ListX` icon for `Unqueue` on queued items
 - Enriched docs site metadata, Open Graph/Twitter titles, canonical URLs, and `SoftwareApplication` JSON-LD
 - Removed unused `auto_mode` parameters from `DashHostGate::acquire` and `DashHostGate::record_success_at`
 - Extracted countdown and download event handlers from `QueueState` to reduce complexity
+- Extracted `stopControl` snippet in `HeaderBar` to reduce template complexity
 
 ## 1.1.0 - 2026-12-25
 
