@@ -56,8 +56,6 @@
 		onRemoveMany: (ids: number[]) => void;
 		onStart: (id: number) => void;
 		onStartMany: (ids: number[]) => void;
-		onPause: (id: number) => void;
-		onResume: (id: number) => void;
 		onStop: (id: number) => void;
 		onSkip: (id: number) => void;
 		onRetry: (id: number) => void;
@@ -83,8 +81,6 @@
 		onRemoveMany,
 		onStart,
 		onStartMany,
-		onPause,
-		onResume,
 		onStop,
 		onSkip,
 		onRetry,
@@ -210,7 +206,7 @@
 		let failed = 0;
 		for (const item of items) {
 			if (item.status === "downloading" || item.status === "extracting") active += 1;
-			else if (item.status === "queued" || item.status === "paused") queued += 1;
+			else if (item.status === "queued") queued += 1;
 			else if (item.status === "idle" || item.status === "stopped") pending += 1;
 			else if (item.status === "completed") done += 1;
 			else if (item.status === "failed") failed += 1;
@@ -416,8 +412,6 @@
 		{defaultFormat}
 		isActive={isRowActive(item.status)}
 		onStart={() => onStart(item.id)}
-		onPause={() => onPause(item.id)}
-		onResume={() => onResume(item.id)}
 		onStartEdit={() => startEdit(item)}
 		onSetFormat={(fmt) => onSetFormat(item.id, fmt)}
 		onRetry={() => onRetry(item.id)}
@@ -534,8 +528,6 @@
 											isLast: virtualRow.index === rows.length - 1,
 										}}
 										onStart={() => onStart(item.id)}
-										onPause={() => onPause(item.id)}
-										onResume={() => onResume(item.id)}
 										onStartEdit={() => startEdit(item)}
 										onSetFormat={(fmt) => onSetFormat(item.id, fmt)}
 										onRetry={() => onRetry(item.id)}

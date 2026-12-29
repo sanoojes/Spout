@@ -74,15 +74,11 @@
 					subscribeTrayActions((action) => {
 						switch (action) {
 							case "start-queue":
-								if (queueState.canResume) {
-									queueState.resumeQueue();
-								} else {
-									void queueState.startQueue().then(() => {
-										if (queueState.accessDeniedPrompt || !queueState.isRunning) {
-											void showMainWindow().catch(() => {});
-										}
-									});
-								}
+								void queueState.startQueue().then(() => {
+									if (queueState.accessDeniedPrompt || !queueState.isRunning) {
+										void showMainWindow().catch(() => {});
+									}
+								});
 								break;
 							case "stop-all":
 								void queueState.stopAll();
@@ -175,18 +171,13 @@
 <main class="bg-background text-foreground flex h-dvh flex-col overflow-hidden">
 	<HeaderBar
 		canStart={queueState.canStart}
-		canPause={queueState.canPause}
-		canResume={queueState.canResume}
 		canStop={queueState.canStop}
 		activeCount={queueState.activeCount}
 		queuedCount={queueState.queuedCount}
-		pausedCount={queueState.pausedCount}
 		onOpenAddUrls={() => (addUrlsOpen = true)}
 		onOpenSettings={() => openSettings()}
 		onOpenLogs={() => (logsOpen = true)}
 		onStart={() => queueState.startQueue()}
-		onPauseAll={() => void queueState.pauseAll()}
-		onResume={() => queueState.resumeQueue()}
 		onStopAll={() => queueState.stopAll()}
 		onClearQueued={() => queueState.clearQueued()}
 	/>
@@ -262,8 +253,6 @@
 		onRemoveMany={(ids) => queueState.removeItems(ids)}
 		onStart={(id) => queueState.startItem(id)}
 		onStartMany={(ids) => queueState.startItems(ids)}
-		onPause={(id) => void queueState.pauseItem(id)}
-		onResume={(id) => queueState.resumeItem(id)}
 		onStop={(id) => queueState.stopItem(id)}
 		onSkip={(id) => queueState.skipItem(id)}
 		onRetry={(id) => queueState.retryItem(id)}

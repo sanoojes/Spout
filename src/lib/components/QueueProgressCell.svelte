@@ -23,23 +23,14 @@
 	);
 </script>
 
-{#snippet progressBar(value: number, barClass = "")}
-	<div class="flex w-full items-center gap-2">
-		<Progress {value} max={100} class={["h-1.5 flex-1", barClass]} />
-		<span
-			class={[
-				"w-9 shrink-0 text-right text-xs tabular-nums",
-				barClass ? "text-muted-foreground" : "text-foreground font-medium",
-			]}
-		>
-			{value}%
-		</span>
-	</div>
-{/snippet}
-
-{#snippet downloadingCell()}
+{#if item.status === "downloading"}
 	<div class="flex w-full min-w-0 flex-col gap-1">
-		{@render progressBar(item.progress)}
+		<div class="flex w-full items-center gap-2">
+			<Progress value={item.progress} max={100} class="h-1.5 flex-1" />
+			<span class="text-foreground w-9 shrink-0 text-right text-xs font-medium tabular-nums">
+				{item.progress}%
+			</span>
+		</div>
 		{#if item.detail}
 			<span
 				class={[
@@ -51,9 +42,7 @@
 			</span>
 		{/if}
 	</div>
-{/snippet}
-
-{#snippet completedCell()}
+{:else if item.status === "completed"}
 	<div class="text-muted-foreground flex items-center gap-1.5 text-xs">
 		{#if item.warning}
 			<TriangleAlertIcon class="text-warning size-3.5 shrink-0" />
@@ -63,21 +52,6 @@
 			<span class="tabular-nums">100%</span>
 		{/if}
 	</div>
-{/snippet}
-
-{#snippet pausedCell()}
-	<div class="flex w-full min-w-0 flex-col gap-1">
-		{#if item.progress > 0}
-			{@render progressBar(item.progress, "opacity-60")}
-		{/if}
-		<span class="text-warning truncate text-xs">{item.detail || "Paused"}</span>
-	</div>
-{/snippet}
-
-{#if item.status === "downloading"}
-	{@render downloadingCell()}
-{:else if item.status === "completed"}
-	{@render completedCell()}
 {:else if item.status === "extracting"}
 	{#if isSignIn}
 		<Button size="xs" variant="outline" class="text-warning" onclick={onFocusBrowser}>
@@ -89,10 +63,13 @@
 			{item.detail || "Preparing stream"}
 		</span>
 	{/if}
-{:else if item.status === "paused"}
-	{@render pausedCell()}
 {:else if item.progress > 0}
-	{@render progressBar(item.progress, "opacity-50")}
+	<div class="flex w-full items-center gap-2">
+		<Progress value={item.progress} max={100} class="h-1.5 flex-1 opacity-50" />
+		<span class="text-muted-foreground w-9 shrink-0 text-right text-xs tabular-nums">
+			{item.progress}%
+		</span>
+	</div>
 {:else if item.status === "queued"}
 	<span
 		class={[

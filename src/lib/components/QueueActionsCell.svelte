@@ -4,7 +4,6 @@
 	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
 	import FileVideoIcon from "@lucide/svelte/icons/file-video";
 	import ListXIcon from "@lucide/svelte/icons/list-x";
-	import PauseIcon from "@lucide/svelte/icons/pause";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
@@ -34,8 +33,6 @@
 		defaultFormat: OutputFormat;
 		isActive: boolean;
 		onStart: () => void;
-		onPause: () => void;
-		onResume: () => void;
 		onStartEdit: () => void;
 		onSetFormat: (format: OutputFormat | undefined) => void;
 		onRetry: () => void;
@@ -50,8 +47,6 @@
 		defaultFormat,
 		isActive,
 		onStart,
-		onPause,
-		onResume,
 		onStartEdit,
 		onSetFormat,
 		onRetry,
@@ -70,23 +65,12 @@
 		<Tooltip.Root>
 			<Tooltip.Trigger>
 				{#snippet child({ props })}
-					<Button {...props} size="icon-sm" variant="ghost" onclick={onPause} aria-label="Pause">
-						<PauseIcon />
+					<Button {...props} size="icon-sm" variant="ghost" onclick={onStop} aria-label="Stop">
+						<SquareIcon />
 					</Button>
 				{/snippet}
 			</Tooltip.Trigger>
-			<Tooltip.Content>Pause</Tooltip.Content>
-		</Tooltip.Root>
-	{:else if item.status === "paused"}
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<Button {...props} size="icon-sm" variant="ghost" onclick={onResume} aria-label="Resume">
-						<PlayIcon />
-					</Button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content>Resume</Tooltip.Content>
+			<Tooltip.Content>Stop</Tooltip.Content>
 		</Tooltip.Root>
 	{:else if item.status === "completed" && item.outputPath}
 		<Tooltip.Root>
@@ -151,10 +135,6 @@
 		<DropdownMenu.Content align="end" class="w-40">
 			<DropdownMenu.Group>
 				{#if isActive}
-					<DropdownMenu.Item onclick={onPause}>
-						<PauseIcon />
-						Pause
-					</DropdownMenu.Item>
 					<DropdownMenu.Item onclick={onSkip}>
 						<SkipForwardIcon />
 						Skip to next
@@ -163,20 +143,7 @@
 						<SquareIcon />
 						Stop
 					</DropdownMenu.Item>
-				{:else if item.status === "paused"}
-					<DropdownMenu.Item onclick={onResume}>
-						<PlayIcon />
-						Resume
-					</DropdownMenu.Item>
-					<DropdownMenu.Item onclick={onStop}>
-						<SquareIcon />
-						Stop
-					</DropdownMenu.Item>
 				{:else if item.status === "queued"}
-					<DropdownMenu.Item onclick={onPause}>
-						<PauseIcon />
-						Pause
-					</DropdownMenu.Item>
 					<DropdownMenu.Item onclick={onStop}>
 						<ListXIcon />
 						Unqueue

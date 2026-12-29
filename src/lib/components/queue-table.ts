@@ -38,7 +38,7 @@ const statusGroupFilterFn = constructFilterFn({
 				case "active":
 					return status === "downloading" || status === "extracting";
 				case "queued":
-					return status === "queued" || status === "paused";
+					return status === "queued";
 				case "pending":
 					return status === "idle" || status === "stopped";
 				case "done":
@@ -67,12 +67,11 @@ const nameCollator = new Intl.Collator(undefined, { numeric: true, sensitivity: 
 const STATUS_RANK: Record<VideoItem["status"], number> = {
 	downloading: 0,
 	extracting: 1,
-	paused: 2,
-	queued: 3,
-	idle: 4,
-	stopped: 5,
-	completed: 6,
-	failed: 7,
+	queued: 2,
+	idle: 3,
+	stopped: 4,
+	completed: 5,
+	failed: 6,
 };
 
 function compareByColumn(a: VideoItem, b: VideoItem, colId: string): number {

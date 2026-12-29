@@ -2,7 +2,6 @@
 	import type { Component } from "svelte";
 	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import ListXIcon from "@lucide/svelte/icons/list-x";
-	import PauseIcon from "@lucide/svelte/icons/pause";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import ScrollTextIcon from "@lucide/svelte/icons/scroll-text";
@@ -15,45 +14,33 @@
 
 	interface Props {
 		canStart: boolean;
-		canPause: boolean;
-		canResume: boolean;
 		canStop: boolean;
 		activeCount: number;
 		queuedCount: number;
-		pausedCount: number;
 		onOpenAddUrls: () => void;
 		onOpenSettings: () => void;
 		onOpenLogs: () => void;
 		onStart: () => void;
-		onPauseAll: () => void;
-		onResume: () => void;
 		onStopAll: () => void;
 		onClearQueued: () => void;
 	}
 
 	let {
 		canStart,
-		canPause,
-		canResume,
 		canStop,
 		activeCount,
 		queuedCount,
-		pausedCount,
 		onOpenAddUrls,
 		onOpenSettings,
 		onOpenLogs,
 		onStart,
-		onPauseAll,
-		onResume,
 		onStopAll,
 		onClearQueued,
 	}: Props = $props();
 
-	let runningCount = $derived(activeCount + queuedCount + pausedCount);
-	let resumeCount = $derived(pausedCount + queuedCount);
-	let hasSplitStop = $derived((activeCount > 0 || pausedCount > 0) && queuedCount > 0);
-	let onlyQueued = $derived(activeCount === 0 && pausedCount === 0 && queuedCount > 0);
-	let resumeLabel = $derived(resumeCount > 1 ? `Resume (${resumeCount})` : "Resume");
+	let runningCount = $derived(activeCount + queuedCount);
+	let hasSplitStop = $derived(activeCount > 0 && queuedCount > 0);
+	let onlyQueued = $derived(activeCount === 0 && queuedCount > 0);
 	let stopIcon = $derived(onlyQueued ? ListXIcon : SquareIcon);
 	let stopLabel = $derived.by(() => {
 		if (onlyQueued) {
@@ -122,6 +109,50 @@
 	</Tooltip.Root>
 {/snippet}
 
+{#snippet stopControl()}
+	{#if hasSplitStop}
+		<div class="inline-flex items-center">
+			{@render responsiveAction(
+				stopLabel,
+				stopIcon,
+				"destructive",
+				onStopAll,
+				stopAriaLabel,
+				"rounded-r-none",
+			)}
+			<DropdownMenu.Root>
+				<DropdownMenu.Trigger>
+					{#snippet child({ props })}
+						<Button
+							{...props}
+							class="border-destructive/20 w-7 rounded-l-none border-l px-0"
+							size="icon-sm"
+							variant="destructive"
+							aria-label="More stop options"
+						>
+							<ChevronDownIcon />
+						</Button>
+					{/snippet}
+				</DropdownMenu.Trigger>
+				<DropdownMenu.Content align="end" class="w-56">
+					<DropdownMenu.Group>
+						<DropdownMenu.Item variant="destructive" onclick={onStopAll}>
+							<SquareIcon />
+							Stop all ({runningCount})
+						</DropdownMenu.Item>
+						<DropdownMenu.Item onclick={onClearQueued}>
+							<ListXIcon />
+							Unqueue waiting ({queuedCount})
+						</DropdownMenu.Item>
+					</DropdownMenu.Group>
+				</DropdownMenu.Content>
+			</DropdownMenu.Root>
+		</div>
+	{:else}
+		{@render responsiveAction(stopLabel, stopIcon, "destructive", onStopAll, stopAriaLabel)}
+	{/if}
+{/snippet}
+
 <header class="bg-card flex h-14 shrink-0 items-center justify-between gap-3 border-b px-4 sm:px-6">
 	<div class="flex min-w-0 items-center gap-2">
 		<svg class="size-5 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
@@ -151,70 +182,17 @@
 				canStart || canStop ? "outline" : "default",
 				onOpenAddUrls,
 			)}
-			{#if canResume}
+			{#if canStart}
 				{@render responsiveAction(
-					resumeLabel,
+					canStop ? "Queue remaining" : "Start queue",
 					PlayIcon,
-					"default",
-					onResume,
-					resumeCount > 1 ? `Resume ${resumeCount} downloads` : "Resume downloads",
-				)}
-			{:else if canPause}
-				{@render responsiveAction("Pause", PauseIcon, "secondary", onPauseAll, "Pause queue")}
-			{:else if canStart}
-				{@render responsiveAction("Start queue", PlayIcon, "default", onStart, "Start queue")}
-			{/if}
-			{#if canStart && !canResume && canPause}
-				{@render responsiveAction(
-					"Queue remaining",
-					PlayIcon,
-					"outline",
+					canStop ? "secondary" : "default",
 					onStart,
-					"Add remaining items to queue",
+					canStop ? "Add remaining items to queue" : "Start queue",
 				)}
 			{/if}
 			{#if canStop}
-				{#if hasSplitStop}
-					<div class="inline-flex items-center">
-						{@render responsiveAction(
-							stopLabel,
-							stopIcon,
-							"destructive",
-							onStopAll,
-							stopAriaLabel,
-							"rounded-r-none",
-						)}
-						<DropdownMenu.Root>
-							<DropdownMenu.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										class="border-destructive/20 w-7 rounded-l-none border-l px-0"
-										size="icon-sm"
-										variant="destructive"
-										aria-label="More stop options"
-									>
-										<ChevronDownIcon />
-									</Button>
-								{/snippet}
-							</DropdownMenu.Trigger>
-							<DropdownMenu.Content align="end" class="w-56">
-								<DropdownMenu.Group>
-									<DropdownMenu.Item variant="destructive" onclick={onStopAll}>
-										<SquareIcon />
-										Stop all ({runningCount})
-									</DropdownMenu.Item>
-									<DropdownMenu.Item onclick={onClearQueued}>
-										<ListXIcon />
-										Unqueue waiting ({queuedCount})
-									</DropdownMenu.Item>
-								</DropdownMenu.Group>
-							</DropdownMenu.Content>
-						</DropdownMenu.Root>
-					</div>
-				{:else}
-					{@render responsiveAction(stopLabel, stopIcon, "destructive", onStopAll, stopAriaLabel)}
-				{/if}
+				{@render stopControl()}
 			{/if}
 		</div>
 
