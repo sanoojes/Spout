@@ -2,6 +2,8 @@
 	import CopyIcon from "@lucide/svelte/icons/copy";
 	import ExternalLinkIcon from "@lucide/svelte/icons/external-link";
 	import FileVideoIcon from "@lucide/svelte/icons/file-video";
+	import ListXIcon from "@lucide/svelte/icons/list-x";
+	import PauseIcon from "@lucide/svelte/icons/pause";
 	import PencilIcon from "@lucide/svelte/icons/pencil";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import RotateCcwIcon from "@lucide/svelte/icons/rotate-ccw";
@@ -38,6 +40,8 @@
 			isLast: boolean;
 		};
 		onStart: () => void;
+		onPause: () => void;
+		onResume: () => void;
 		onStartEdit: () => void;
 		onSetFormat: (format: OutputFormat | undefined) => void;
 		onRetry: () => void;
@@ -54,6 +58,8 @@
 		isActive,
 		rowProps,
 		onStart,
+		onPause,
+		onResume,
 		onStartEdit,
 		onSetFormat,
 		onRetry,
@@ -91,6 +97,10 @@
 	<ContextMenu.Content class="w-44">
 		<ContextMenu.Group>
 			{#if isActive}
+				<ContextMenu.Item onclick={onPause}>
+					<PauseIcon />
+					Pause
+				</ContextMenu.Item>
 				<ContextMenu.Item onclick={onSkip}>
 					<SkipForwardIcon />
 					Skip to next
@@ -99,9 +109,22 @@
 					<SquareIcon />
 					Stop
 				</ContextMenu.Item>
-			{:else if item.status === "queued"}
+			{:else if item.status === "paused"}
+				<ContextMenu.Item onclick={onResume}>
+					<PlayIcon />
+					Resume
+				</ContextMenu.Item>
 				<ContextMenu.Item onclick={onStop}>
 					<SquareIcon />
+					Stop
+				</ContextMenu.Item>
+			{:else if item.status === "queued"}
+				<ContextMenu.Item onclick={onPause}>
+					<PauseIcon />
+					Pause
+				</ContextMenu.Item>
+				<ContextMenu.Item onclick={onStop}>
+					<ListXIcon />
 					Unqueue
 				</ContextMenu.Item>
 			{:else if item.status === "idle"}

@@ -77,6 +77,7 @@ export interface DependencyStatus {
 export type VideoStatus =
 	| "idle"
 	| "queued"
+	| "paused"
 	| "extracting"
 	| "downloading"
 	| "completed"

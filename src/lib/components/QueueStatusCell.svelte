@@ -35,6 +35,8 @@
 			case "queued":
 				if (isRateLimited) return "Rate-limited";
 				return isRetrying ? "Retrying" : "Queued";
+			case "paused":
+				return "Paused";
 			case "extracting":
 				if (attentionKind === "signin") return "Sign in";
 				if (attentionKind === "verify") return "Verify";
@@ -62,6 +64,8 @@
 				return attentionKind ? "bg-warning" : "bg-signal";
 			case "queued":
 				return isRetrying || isRateLimited ? "bg-warning" : "bg-signal/55";
+			case "paused":
+				return "bg-warning/80";
 			default:
 				return "bg-muted-foreground/50";
 		}

@@ -60,7 +60,7 @@ import type {
 	VideoItem,
 } from "$lib/types";
 
-type PendingTaskAction = "stop" | "skip" | "restart";
+type PendingTaskAction = "pause" | "stop" | "skip" | "restart";
 
 const STALE_WHILE_STOPPED_EVENTS = new Set<DownloadEvent["event"]>([
 	"extracting",
@@ -69,7 +69,7 @@ const STALE_WHILE_STOPPED_EVENTS = new Set<DownloadEvent["event"]>([
 ]);
 
 function isStoppedOrIdle(item: VideoItem): boolean {
-	return item.status === "stopped" || item.status === "idle";
+	return item.status === "stopped" || item.status === "idle" || item.status === "paused";
 }
 
 export class QueueState {
@@ -77,6 +77,7 @@ export class QueueState {
 	conflictQueue = $state<FileConflictPrompt[]>([]);
 	activeConflict = $derived(this.conflictQueue[0] ?? null);
 	accessDeniedPrompt = $state<AccessDeniedPrompt[] | null>(null);
+	paused = $state(false);
 	private batchIds = $state<number[]>([]);
 	private scheduledQueue = $state<number[]>([]);
 	private retryCount = $state(0);
@@ -141,14 +142,18 @@ export class QueueState {
 	activeItems = $derived(
 		this.items.filter((i) => i.status === "extracting" || i.status === "downloading"),
 	);
+	pausedItems = $derived(this.items.filter((i) => i.status === "paused"));
 	completedItems = $derived(this.items.filter((i) => i.status === "completed"));
 
 	pendingCount = $derived(this.pendingItems.length);
 	queuedCount = $derived(this.queuedItems.length);
 	activeCount = $derived(this.activeItems.length);
+	pausedCount = $derived(this.pausedItems.length);
 	completedCount = $derived(this.completedItems.length);
 	downloadingCount = $derived(this.items.filter((i) => i.status === "downloading").length);
 	isRunning = $derived(this.activeCount > 0 || this.queuedCount > 0 || this.retryCount > 0);
+	canPause = $derived(!this.paused && this.isRunning);
+	canResume = $derived(this.paused || this.pausedCount > 0);
 	batchItems = $derived.by(() => {
 		if (this.batchIds.length === 0) return [];
 		const idSet = new Set(this.batchIds);
@@ -171,12 +176,13 @@ export class QueueState {
 	);
 
 	get canStart(): boolean {
+		if (this.paused) return false;
 		return (
 			this.pendingCount > 0 ||
 			(this.settingsState.current.accessDeniedMode !== "skip" && this.accessDeniedItems.length > 0)
 		);
 	}
-	canStop = $derived(this.isRunning);
+	canStop = $derived(this.isRunning || this.pausedCount > 0);
 	signInPending = $derived(
 		this.items.some((i) => {
 			if (i.status !== "extracting") return false;
@@ -298,6 +304,10 @@ export class QueueState {
 						item.skipOnStartAll = true;
 					}
 				}
+			} else if (entry.status === "paused") {
+				item.status = "paused";
+				item.progress = Math.max(0, Math.min(100, entry.progress ?? 0));
+				item.detail = entry.detail || "Paused";
 			} else if (entry.status === "extracting" || entry.status === "downloading") {
 				item.status = "stopped";
 			} else if (entry.status === "queued") {
@@ -816,6 +826,7 @@ export class QueueState {
 
 	resetAll(): void {
 		this.sessionAuthVerified = false;
+		this.paused = false;
 		this.clearAllRetryTimers();
 		this.clearAllCountdowns();
 		this.pendingAction.clear();
@@ -864,6 +875,7 @@ export class QueueState {
 		}
 		if (!this.hasRequiredDependencies([item])) return;
 
+		this.paused = false;
 		this.resetForQueue(item);
 		this.pushScheduled([id], true);
 		this.enqueueBatch([id]);
@@ -908,6 +920,7 @@ export class QueueState {
 				runIds.push(item.id);
 			}
 		}
+		this.paused = false;
 		this.pushScheduled(newlyQueuedIds, false);
 		this.enqueueBatch(runIds);
 		this.syncSummary();
@@ -957,6 +970,7 @@ export class QueueState {
 			runIds.push(item.id);
 		}
 
+		this.paused = false;
 		this.pushScheduled(runIds, false);
 		this.enqueueBatch(runIds);
 		this.syncSummary();
@@ -1037,6 +1051,7 @@ export class QueueState {
 	}
 
 	private pumpQueue(): void {
+		if (this.paused) return;
 		const configured = Math.max(1, Math.min(3, this.settingsState.current.concurrency));
 		// Gate concurrency to 1 until the first item verifies sign-in so we never open multiple login tabs.
 		const maxConcurrent = this.sessionAuthVerified ? configured : 1;
@@ -1049,7 +1064,7 @@ export class QueueState {
 			void this.runSingleItem(next);
 		}
 
-		if (this.activeCount === 0 && !this.hasRunnableWork()) {
+		if (this.activeCount === 0 && !this.hasRunnableWork() && this.pausedCount === 0) {
 			const batchCompleted = this.batchItems.filter((i) => i.status === "completed");
 			const batchFailed = this.batchItems.filter((i) => i.status === "failed");
 			this.scheduledQueue = [];
@@ -1230,6 +1245,16 @@ export class QueueState {
 			this.requeueForRestart(item);
 			return;
 		}
+		if (action === "pause") {
+			item.status = "paused";
+			item.detail = "Paused";
+			void this.persist();
+			this.syncWindowProgress();
+			if (!this.paused) {
+				this.pumpQueue();
+			}
+			return;
+		}
 
 		if (isStoppedOrIdle(item)) {
 			this.finalizeBatchIfIdle();
@@ -1245,6 +1270,7 @@ export class QueueState {
 
 	private pauseRunState(excludeId?: number): void {
 		this.runGeneration += 1;
+		this.paused = false;
 		this.clearAllRetryTimers();
 		this.pendingAction.clear();
 		this.conflictQueue = [];
@@ -1256,8 +1282,9 @@ export class QueueState {
 				item.status = "stopped";
 				item.progress = 0;
 				item.detail = "";
-			} else if (item.status === "queued") {
+			} else if (item.status === "queued" || item.status === "paused") {
 				item.status = "idle";
+				item.progress = 0;
 				item.detail = "";
 			}
 		}
@@ -1379,15 +1406,108 @@ export class QueueState {
 		this.finalizeBatchIfIdle();
 	}
 
-	async stopItem(id: number): Promise<void> {
+	async pauseItem(id: number): Promise<void> {
 		this.clearRetryTimer(id);
 		this.scheduledQueue = this.scheduledQueue.filter((sid) => sid !== id);
 		const item = this.items.find((i) => i.id === id);
 		if (!item) return;
 
 		if (item.status === "queued") {
+			item.status = "paused";
+			item.detail = "Paused";
+			void this.persist();
+			this.syncWindowProgress();
+			return;
+		}
+
+		if (item.status === "extracting" || item.status === "downloading") {
+			this.pendingAction.set(id, "pause");
+			item.detail = "Pausing…";
+			try {
+				await cancelDownload(id);
+			} catch (err) {
+				this.pendingAction.delete(id);
+				toast.error(`Pause failed: ${formatError(err)}`);
+			}
+		}
+	}
+
+	resumeItem(id: number): void {
+		const item = this.items.find((i) => i.id === id);
+		if (!item || item.status !== "paused") return;
+		if (!this.hasRequiredDependencies([item])) return;
+
+		this.paused = false;
+		item.status = "queued";
+		item.detail = "Resuming…";
+		this.pushScheduled([id], true);
+		this.enqueueBatch([id]);
+		this.syncSummary();
+		void this.persist();
+		this.pumpQueue();
+	}
+
+	async pauseAll(): Promise<void> {
+		this.paused = true;
+		this.runGeneration += 1;
+		this.clearAllRetryTimers();
+
+		const active = [...this.activeItems];
+		for (const item of active) {
+			this.pendingAction.set(item.id, "pause");
+			item.detail = "Pausing…";
+		}
+		if (active.length > 0) {
+			try {
+				await Promise.all(active.map((item) => cancelDownload(item.id)));
+			} catch (err) {
+				for (const item of active) {
+					if (this.pendingAction.get(item.id) === "pause") {
+						this.pendingAction.delete(item.id);
+					}
+				}
+				toast.error(`Pause failed: ${formatError(err)}`);
+			}
+		}
+		this.syncWindowProgress();
+		await this.persist();
+	}
+
+	resumeQueue(): void {
+		const paused = this.pausedItems;
+		const targets = [...paused, ...this.queuedItems];
+		if (targets.length === 0) {
+			this.paused = false;
+			this.syncWindowProgress();
+			return;
+		}
+		if (!this.hasRequiredDependencies(targets)) return;
+
+		this.paused = false;
+		if (paused.length > 0) {
+			const pausedIds = paused.map((i) => i.id);
+			for (const item of paused) {
+				item.status = "queued";
+				item.detail = "Resuming…";
+			}
+			this.pushScheduled(pausedIds, true);
+			this.enqueueBatch(pausedIds);
+		}
+		this.syncSummary();
+		void this.persist();
+		this.pumpQueue();
+	}
+
+	async stopItem(id: number): Promise<void> {
+		this.clearRetryTimer(id);
+		this.scheduledQueue = this.scheduledQueue.filter((sid) => sid !== id);
+		const item = this.items.find((i) => i.id === id);
+		if (!item) return;
+
+		if (item.status === "queued" || item.status === "paused") {
 			this.batchIds = this.batchIds.filter((bid) => bid !== id);
 			item.status = "idle";
+			item.progress = 0;
 			item.detail = "";
 			void this.persist();
 			this.finalizeBatchIfIdle();
@@ -1396,6 +1516,7 @@ export class QueueState {
 
 		if (item.status === "extracting" || item.status === "downloading") {
 			this.pendingAction.set(id, "stop");
+			item.detail = "Stopping…";
 			try {
 				await cancelDownload(id);
 			} catch (err) {

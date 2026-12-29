@@ -2,6 +2,7 @@
 	import type { Component } from "svelte";
 	import ChevronDownIcon from "@lucide/svelte/icons/chevron-down";
 	import ListXIcon from "@lucide/svelte/icons/list-x";
+	import PauseIcon from "@lucide/svelte/icons/pause";
 	import PlayIcon from "@lucide/svelte/icons/play";
 	import PlusIcon from "@lucide/svelte/icons/plus";
 	import ScrollTextIcon from "@lucide/svelte/icons/scroll-text";
@@ -14,33 +15,45 @@
 
 	interface Props {
 		canStart: boolean;
+		canPause: boolean;
+		canResume: boolean;
 		canStop: boolean;
 		activeCount: number;
 		queuedCount: number;
+		pausedCount: number;
 		onOpenAddUrls: () => void;
 		onOpenSettings: () => void;
 		onOpenLogs: () => void;
 		onStart: () => void;
+		onPauseAll: () => void;
+		onResume: () => void;
 		onStopAll: () => void;
 		onClearQueued: () => void;
 	}
 
 	let {
 		canStart,
+		canPause,
+		canResume,
 		canStop,
 		activeCount,
 		queuedCount,
+		pausedCount,
 		onOpenAddUrls,
 		onOpenSettings,
 		onOpenLogs,
 		onStart,
+		onPauseAll,
+		onResume,
 		onStopAll,
 		onClearQueued,
 	}: Props = $props();
 
-	let runningCount = $derived(activeCount + queuedCount);
-	let hasSplitStop = $derived(activeCount > 0 && queuedCount > 0);
-	let onlyQueued = $derived(activeCount === 0 && queuedCount > 0);
+	let runningCount = $derived(activeCount + queuedCount + pausedCount);
+	let resumeCount = $derived(pausedCount + queuedCount);
+	let hasSplitStop = $derived((activeCount > 0 || pausedCount > 0) && queuedCount > 0);
+	let onlyQueued = $derived(activeCount === 0 && pausedCount === 0 && queuedCount > 0);
+	let resumeLabel = $derived(resumeCount > 1 ? `Resume (${resumeCount})` : "Resume");
 	let stopIcon = $derived(onlyQueued ? ListXIcon : SquareIcon);
 	let stopLabel = $derived.by(() => {
 		if (onlyQueued) {
@@ -138,13 +151,26 @@
 				canStart || canStop ? "outline" : "default",
 				onOpenAddUrls,
 			)}
-			{#if canStart}
+			{#if canResume}
 				{@render responsiveAction(
-					canStop ? "Queue remaining" : "Start queue",
+					resumeLabel,
 					PlayIcon,
-					canStop ? "secondary" : "default",
+					"default",
+					onResume,
+					resumeCount > 1 ? `Resume ${resumeCount} downloads` : "Resume downloads",
+				)}
+			{:else if canPause}
+				{@render responsiveAction("Pause", PauseIcon, "secondary", onPauseAll, "Pause queue")}
+			{:else if canStart}
+				{@render responsiveAction("Start queue", PlayIcon, "default", onStart, "Start queue")}
+			{/if}
+			{#if canStart && !canResume && canPause}
+				{@render responsiveAction(
+					"Queue remaining",
+					PlayIcon,
+					"outline",
 					onStart,
-					canStop ? "Add remaining items to queue" : "Start queue",
+					"Add remaining items to queue",
 				)}
 			{/if}
 			{#if canStop}
