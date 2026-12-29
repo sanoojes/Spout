@@ -363,47 +363,51 @@ export class QueueState {
 		this.pendingStartTargetIds = null;
 	}
 
+	private tickCountdowns(): void {
+		const now = Date.now();
+		for (const [itemId, entry] of this.countdowns) {
+			const item = this.items.find((i) => i.id === itemId);
+			if (!item || (item.status !== "downloading" && item.status !== "queued")) {
+				this.countdowns.delete(itemId);
+				continue;
+			}
+			const secs = Math.max(0, Math.ceil((entry.endsAt - now) / 1000));
+			const nextDetail = entry.format(secs);
+			if (item.detail !== nextDetail) {
+				item.detail = nextDetail;
+			}
+			if (secs <= 0) {
+				this.countdowns.delete(itemId);
+			}
+		}
+		if (this.countdowns.size === 0) {
+			this.stopCountdownInterval();
+		}
+	}
+
+	private stopCountdownInterval(): void {
+		if (this.countdownInterval !== null) {
+			clearInterval(this.countdownInterval);
+			this.countdownInterval = null;
+		}
+	}
+
 	private setCountdown(id: number, remainingSecs: number, format: (secs: number) => string): void {
 		this.countdowns.set(id, { endsAt: Date.now() + Math.max(0, remainingSecs) * 1000, format });
 		if (this.countdownInterval !== null) return;
-		this.countdownInterval = setInterval(() => {
-			const now = Date.now();
-			for (const [itemId, entry] of this.countdowns) {
-				const item = this.items.find((i) => i.id === itemId);
-				if (!item || (item.status !== "downloading" && item.status !== "queued")) {
-					this.countdowns.delete(itemId);
-					continue;
-				}
-				const secs = Math.max(0, Math.ceil((entry.endsAt - now) / 1000));
-				const nextDetail = entry.format(secs);
-				if (item.detail !== nextDetail) {
-					item.detail = nextDetail;
-				}
-				if (secs <= 0) {
-					this.countdowns.delete(itemId);
-				}
-			}
-			if (this.countdowns.size === 0 && this.countdownInterval !== null) {
-				clearInterval(this.countdownInterval);
-				this.countdownInterval = null;
-			}
-		}, 250);
+		this.countdownInterval = setInterval(() => this.tickCountdowns(), 250);
 	}
 
 	private clearCountdown(id: number): void {
 		this.countdowns.delete(id);
-		if (this.countdowns.size === 0 && this.countdownInterval !== null) {
-			clearInterval(this.countdownInterval);
-			this.countdownInterval = null;
+		if (this.countdowns.size === 0) {
+			this.stopCountdownInterval();
 		}
 	}
 
 	private clearAllCountdowns(): void {
 		this.countdowns.clear();
-		if (this.countdownInterval !== null) {
-			clearInterval(this.countdownInterval);
-			this.countdownInterval = null;
-		}
+		this.stopCountdownInterval();
 	}
 
 	private clearRetryTimer(id: number): void {
@@ -1089,6 +1093,80 @@ export class QueueState {
 		}
 	}
 
+	private handleStartedEvent(item: VideoItem, outputPath: string): void {
+		this.clearCountdown(item.id);
+		this.knownAccessDenied.delete(item.url);
+		item.accessDenied = false;
+		item.skipOnStartAll = false;
+		item.warning = "";
+		item.status = "downloading";
+		item.outputPath = outputPath;
+		this.syncDocumentFormat(item, outputPath);
+		this.syncWindowProgress();
+		void this.persist();
+		if (!this.sessionAuthVerified) {
+			this.sessionAuthVerified = true;
+			this.pumpQueue();
+		}
+	}
+
+	private handleProgressEvent(item: VideoItem, percent: number, detail: string): void {
+		item.status = "downloading";
+		item.progress = percent;
+		const parsedCountdown = parseRetryCountdown(detail);
+		if (parsedCountdown) {
+			item.detail = parsedCountdown.format(parsedCountdown.remainingSecs);
+			this.setCountdown(item.id, parsedCountdown.remainingSecs, parsedCountdown.format);
+		} else {
+			this.clearCountdown(item.id);
+			item.detail = detail;
+		}
+		this.syncWindowProgress();
+	}
+
+	private handleCompletedEvent(item: VideoItem, outputPath: string): void {
+		this.clearCountdown(item.id);
+		const action = this.pendingAction.get(item.id);
+		this.pendingAction.delete(item.id);
+		this.dismissConflict(item.id);
+		if (action === "restart") {
+			this.requeueForRestart(item);
+			return;
+		}
+		this.knownAccessDenied.delete(item.url);
+		item.accessDenied = false;
+		item.skipOnStartAll = false;
+		item.status = "completed";
+		item.progress = 100;
+		item.detail = "";
+		item.outputPath = outputPath;
+		this.syncDocumentFormat(item, outputPath);
+		void this.persist();
+		this.sessionAuthVerified = true;
+		this.pumpQueue();
+		this.finalizeBatchIfIdle();
+	}
+
+	private handleWarningEvent(item: VideoItem, warning: string): void {
+		const next = warning.trim();
+		if (!next) return;
+		if (!item.warning) {
+			item.warning = next;
+		} else if (!item.warning.includes(next)) {
+			item.warning = `${item.warning}; ${next}`;
+		}
+		const label = item.customTitle || item.title || "Download";
+		toast.warning(`${label}: ${next}`);
+		void this.persist();
+	}
+
+	private syncDocumentFormat(item: VideoItem, pathOrTitle: string): void {
+		const parsed = splitTitleAndFormat(pathOrTitle);
+		if (isDocumentFormat(parsed.format)) {
+			item.outputFormat = parsed.format;
+		}
+	}
+
 	private handleEventById(ev: DownloadEvent): void {
 		const item = this.items.find((i) => i.id === ev.data.id);
 		if (!item) return;
@@ -1100,89 +1178,23 @@ export class QueueState {
 				item.detail = ev.data.detail;
 				this.syncWindowProgress();
 				break;
-			case "metadata": {
+			case "metadata":
 				item.title = ev.data.title;
-				const parsedMeta = splitTitleAndFormat(ev.data.title);
-				if (isDocumentFormat(parsedMeta.format)) {
-					item.outputFormat = parsedMeta.format;
-				}
+				this.syncDocumentFormat(item, ev.data.title);
 				void this.persist();
 				break;
-			}
-			case "started": {
-				this.clearCountdown(item.id);
-				this.knownAccessDenied.delete(item.url);
-				item.accessDenied = false;
-				item.skipOnStartAll = false;
-				item.warning = "";
-				item.status = "downloading";
-				item.outputPath = ev.data.outputPath;
-				const parsed = splitTitleAndFormat(ev.data.outputPath);
-				if (isDocumentFormat(parsed.format)) {
-					item.outputFormat = parsed.format;
-				}
-				this.syncWindowProgress();
-				void this.persist();
-				if (!this.sessionAuthVerified) {
-					this.sessionAuthVerified = true;
-					this.pumpQueue();
-				}
+			case "started":
+				this.handleStartedEvent(item, ev.data.outputPath);
 				break;
-			}
-			case "progress": {
-				item.status = "downloading";
-				item.progress = ev.data.percent;
-				const parsedCountdown = parseRetryCountdown(ev.data.detail);
-				if (parsedCountdown) {
-					item.detail = parsedCountdown.format(parsedCountdown.remainingSecs);
-					this.setCountdown(item.id, parsedCountdown.remainingSecs, parsedCountdown.format);
-				} else {
-					this.clearCountdown(item.id);
-					item.detail = ev.data.detail;
-				}
-				this.syncWindowProgress();
+			case "progress":
+				this.handleProgressEvent(item, ev.data.percent, ev.data.detail);
 				break;
-			}
-			case "completed": {
-				this.clearCountdown(item.id);
-				const action = this.pendingAction.get(item.id);
-				this.pendingAction.delete(item.id);
-				if (action === "restart") {
-					this.dismissConflict(item.id);
-					this.requeueForRestart(item);
-					break;
-				}
-				this.knownAccessDenied.delete(item.url);
-				item.accessDenied = false;
-				item.skipOnStartAll = false;
-				this.dismissConflict(item.id);
-				item.status = "completed";
-				item.progress = 100;
-				item.detail = "";
-				item.outputPath = ev.data.outputPath;
-				const parsed = splitTitleAndFormat(ev.data.outputPath);
-				if (isDocumentFormat(parsed.format)) {
-					item.outputFormat = parsed.format;
-				}
-				void this.persist();
-				this.sessionAuthVerified = true;
-				this.pumpQueue();
-				this.finalizeBatchIfIdle();
+			case "completed":
+				this.handleCompletedEvent(item, ev.data.outputPath);
 				break;
-			}
-			case "warning": {
-				const next = ev.data.warning.trim();
-				if (!next) break;
-				item.warning = item.warning
-					? item.warning.includes(next)
-						? item.warning
-						: `${item.warning}; ${next}`
-					: next;
-				const label = item.customTitle || item.title || "Download";
-				toast.warning(`${label}: ${next}`);
-				void this.persist();
+			case "warning":
+				this.handleWarningEvent(item, ev.data.warning);
 				break;
-			}
 			case "stopped":
 				this.handleStoppedEvent(item);
 				break;
