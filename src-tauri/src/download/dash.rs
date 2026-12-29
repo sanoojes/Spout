@@ -663,10 +663,7 @@ async fn fetch_manifest_with_retry(
             return Err(AppError::Aborted);
         }
 
-        let slot = gate_ctx
-            .gate
-            .acquire(&host, gate_ctx.auto_mode, &mut cancel_rx)
-            .await?;
+        let slot = gate_ctx.gate.acquire(&host, &mut cancel_rx).await?;
 
         let resp = tokio::select!(
             _ = wait_for_cancel(&mut cancel_rx) => return Err(AppError::Aborted),
@@ -899,7 +896,6 @@ impl DashHostGate {
     async fn acquire(
         &self,
         host: &str,
-        _auto_mode: bool,
         cancel_rx: &mut tokio::sync::watch::Receiver<bool>,
     ) -> Result<HostSlotGuard, AppError> {
         let entry = self.entry(host);
@@ -1025,7 +1021,6 @@ impl DashHostGate {
         &self,
         host: &str,
         now: Instant,
-        auto_mode: bool,
         was_throttled: bool,
     ) -> Option<(usize, usize)> {
         let entry = self.entry(host);
@@ -1043,7 +1038,6 @@ impl DashHostGate {
         if was_throttled || st.auto_limit >= Self::AUTO_START {
             return None;
         }
-        let _ = auto_mode;
         let probing = st.auto_limit >= st.learned_ceiling;
         let required_cooldown = if probing {
             Self::PROBE_COOLDOWN
@@ -1180,10 +1174,7 @@ async fn fetch_bytes_with_retry(
             return Err(AppError::Aborted);
         }
 
-        let slot = gate_ctx
-            .gate
-            .acquire(&host, gate_ctx.auto_mode, &mut cancel_rx)
-            .await?;
+        let slot = gate_ctx.gate.acquire(&host, &mut cancel_rx).await?;
 
         let resp = tokio::select!(
             _ = wait_for_cancel(&mut cancel_rx) => return Err(AppError::Aborted),
@@ -1509,9 +1500,7 @@ async fn download_parallel_tracks(
         };
 
         let (track_idx, seg_idx, host, data, throttled) = res?;
-        if let Some((old, next)) =
-            gate.record_success_at(&host, Instant::now(), auto_mode, throttled)
-        {
+        if let Some((old, next)) = gate.record_success_at(&host, Instant::now(), throttled) {
             ctx.state.logger.info(format!(
                 "[dash:{}] Stream stable on {host}; scaling connections {old} -> {next}",
                 ctx.task_id
@@ -2156,13 +2145,10 @@ mod tests {
 
         let after_cooldown = t1 + Duration::from_secs(7);
         for _ in 0..23 {
-            assert_eq!(
-                gate.record_success_at(host, after_cooldown, true, false),
-                None
-            );
+            assert_eq!(gate.record_success_at(host, after_cooldown, false), None);
         }
         assert_eq!(
-            gate.record_success_at(host, after_cooldown, true, false),
+            gate.record_success_at(host, after_cooldown, false),
             Some((4, 6))
         );
 
@@ -2201,27 +2187,21 @@ mod tests {
         // Fast recovery back to learned_ceiling (4 -> 6) after RECOVERY_COOLDOWN + RECOVERY_STREAK.
         let t_recover = t1 + Duration::from_secs(5);
         for _ in 0..23 {
-            assert_eq!(gate.record_success_at(host, t_recover, true, false), None);
+            assert_eq!(gate.record_success_at(host, t_recover, false), None);
         }
-        assert_eq!(
-            gate.record_success_at(host, t_recover, true, false),
-            Some((4, 6))
-        );
+        assert_eq!(gate.record_success_at(host, t_recover, false), Some((4, 6)));
 
         // Should NOT probe past ceiling before PROBE_COOLDOWN.
         for _ in 0..48 {
-            assert_eq!(gate.record_success_at(host, t_recover, true, false), None);
+            assert_eq!(gate.record_success_at(host, t_recover, false), None);
         }
 
         // After PROBE_COOLDOWN + PROBE_STREAK, gently probes upward (6 -> 7).
         let t_probe = t1 + Duration::from_secs(21);
         for _ in 0..47 {
-            assert_eq!(gate.record_success_at(host, t_probe, true, false), None);
+            assert_eq!(gate.record_success_at(host, t_probe, false), None);
         }
-        assert_eq!(
-            gate.record_success_at(host, t_probe, true, false),
-            Some((6, 7))
-        );
+        assert_eq!(gate.record_success_at(host, t_probe, false), Some((6, 7)));
     }
 
     #[test]
@@ -2234,10 +2214,7 @@ mod tests {
 
         // First success immediately after cooldown ends should not reset escalation.
         let after_cooldown = t0 + Duration::from_secs(4);
-        assert_eq!(
-            gate.record_success_at(host, after_cooldown, true, false),
-            None
-        );
+        assert_eq!(gate.record_success_at(host, after_cooldown, false), None);
 
         let d2 = gate.record_throttle_at(host, after_cooldown, true, true, None, 0);
         assert_eq!(d2.cooldown, Duration::from_secs(6));
@@ -2333,12 +2310,12 @@ mod tests {
         }
 
         let start = Instant::now();
-        let g1 = gate.acquire(host, true, &mut rx).await.unwrap();
+        let g1 = gate.acquire(host, &mut rx).await.unwrap();
         assert!(start.elapsed() >= Duration::from_millis(45));
 
         let gate2 = Arc::clone(&gate);
         let mut rx2 = rx.clone();
-        let waiter = tokio::spawn(async move { gate2.acquire(host, true, &mut rx2).await });
+        let waiter = tokio::spawn(async move { gate2.acquire(host, &mut rx2).await });
         tokio::time::sleep(Duration::from_millis(25)).await;
         assert!(!waiter.is_finished());
         drop(g1);
