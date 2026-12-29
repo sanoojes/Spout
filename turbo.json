@@ -67,7 +67,32 @@
 		"spout#dev": {
 			"command": ["bun", "--bun", "tauri", "dev"],
 			"cache": false,
-			"persistent": true
+			"persistent": true,
+			"passThroughEnv": [
+				"DISPLAY",
+				"WAYLAND_DISPLAY",
+				"DBUS_SESSION_BUS_ADDRESS",
+				"XAUTHORITY",
+				"XDG_*",
+				"GDK_*",
+				"GTK_*",
+				"GSK_*",
+				"WEBKIT_*",
+				"EGL_*",
+				"DRI_*",
+				"GBM_*",
+				"MESA_*",
+				"LIBGL_*",
+				"LIBVA_*",
+				"VDPAU_*",
+				"NVIDIA_*",
+				"__GL*",
+				"__NV*",
+				"__VK*",
+				"CLUTTER_BACKEND",
+				"QT_QPA_PLATFORM",
+				"MOZ_ENABLE_WAYLAND"
+			]
 		},
 		"lint": {
 			"inputs": ["src/**", ".oxlintrc.json", "package.json"],
