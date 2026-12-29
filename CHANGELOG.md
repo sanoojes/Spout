@@ -1,5 +1,25 @@
 # Spout
 
+## 1.1.1 - 2026-12-29
+
+Throttle reporting, countdown accuracy, and docs SEO fixes.
+
+### Fixed
+
+- Tick rate-limit and retry countdowns live every 250ms and clear countdown timers cleanly on stop, failure, and reset
+- Surface exact throttle reasons (`HTTP 429`, `HTTP 503`, `throttle.htm`) across Native DASH, `yt-dlp`, direct HTTP downloads, and queue retries
+- Parse `yt-dlp` throttle warnings and tagged `Sleeping ...` retry lines from both `stdout` and `stderr`, with safe duration bounds and `ERROR:` preservation
+- Enforce shared per-host concurrency backoff on rate limits even when using a fixed DASH connection count, and stop in-flight segment completions from overwriting active cooldown countdowns
+- Detect DOM-based SharePoint throttling via `throttleerror.js` and read `#errortext` instead of full body text
+- Tightened `throttleReasonLabel` matching to avoid false positives on filenames or URLs containing `429`/`503`
+- Avoid logging `"HTTP throttle.htm"` in Native DASH throttle warnings
+
+### Improved
+
+- Enriched docs site metadata, Open Graph/Twitter titles, canonical URLs, and `SoftwareApplication` JSON-LD
+- Removed unused `auto_mode` parameters from `DashHostGate::acquire` and `DashHostGate::record_success_at`
+- Extracted countdown and download event handlers from `QueueState` to reduce complexity
+
 ## 1.1.0 - 2026-12-25
 
 Reliability, throttling, and onboarding improvements across downloads, settings, and queue UX.

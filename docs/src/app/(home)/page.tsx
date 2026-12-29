@@ -35,7 +35,7 @@ const jsonLd = JSON.stringify({
   alternateName: "Spout SharePoint Downloader",
   applicationCategory: "UtilitiesApplication",
   operatingSystem: "Linux, Windows, macOS",
-  softwareVersion: "1.1.0",
+  softwareVersion: "1.1.1",
   isAccessibleForFree: true,
   description: appDescription,
   url: siteUrl,
