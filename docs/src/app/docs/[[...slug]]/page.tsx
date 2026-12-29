@@ -67,7 +67,7 @@ export async function generateMetadata(props: PageProps<"/docs/[[...slug]]">): P
       canonical: pageUrl,
     },
     openGraph: {
-      title: page.data.title,
+      title: `${page.data.title} | ${appName}`,
       description: page.data.description,
       url: pageUrl,
       type: "article",
@@ -76,7 +76,7 @@ export async function generateMetadata(props: PageProps<"/docs/[[...slug]]">): P
     },
     twitter: {
       card: "summary_large_image",
-      title: page.data.title,
+      title: `${page.data.title} | ${appName}`,
       description: page.data.description,
       images: [ogImage],
     },

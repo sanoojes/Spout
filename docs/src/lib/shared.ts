@@ -1,8 +1,9 @@
 import { createGetUrl } from "fumadocs-core/source";
 
 export const appName = "Spout";
+export const appTitle = "Spout — SharePoint & Microsoft Stream Video Downloader";
 export const appDescription =
-  "Desktop downloader for SharePoint, OneDrive, and Microsoft Stream videos, audio, transcripts, and PDF documents.";
+  "Free open-source desktop SharePoint downloader for Linux, Windows, and macOS. Download SharePoint, OneDrive, and Microsoft Stream videos, audio, transcripts, and PDFs with local Chromium sign-in and MFA.";
 export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://spout.sanooj.uk").replace(
   /\/+$/,
   "",
